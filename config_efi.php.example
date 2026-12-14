@@ -1,0 +1,53 @@
+<?php
+/**
+ * config_efi.php.example — Modelo de configuração da integração Efí Bank (API Pix)
+ * Copie este arquivo para config_efi.php e preencha com suas credenciais.
+ */
+
+// Ambiente: 'homologacao' ou 'producao'
+if (!defined('EFI_AMBIENTE')) {
+    define('EFI_AMBIENTE', 'homologacao');
+}
+
+// Credenciais da aplicação na Efí (API > Aplicações)
+if (!defined('EFI_CLIENT_ID')) {
+    define('EFI_CLIENT_ID', 'SEU_CLIENT_ID_AQUI');
+}
+if (!defined('EFI_CLIENT_SECRET')) {
+    define('EFI_CLIENT_SECRET', 'SEU_CLIENT_SECRET_AQUI');
+}
+
+// Certificado mTLS (.pem recomendado ou .p12) salvo na pasta protegida certs/
+if (!defined('EFI_CERTIFICADO')) {
+    define('EFI_CERTIFICADO', __DIR__ . '/certs/efi_homologacao.pem');
+}
+if (!defined('EFI_CERTIFICADO_SENHA')) {
+    define('EFI_CERTIFICADO_SENHA', '');
+}
+
+// Chave Pix cadastrada na conta Efí (EVP, CNPJ, CPF, E-mail ou Telefone)
+if (!defined('EFI_CHAVE_PIX')) {
+    define('EFI_CHAVE_PIX', '');
+}
+
+// Token secreto para autenticar chamadas no webhook_efi.php?token=...
+if (!defined('EFI_WEBHOOK_TOKEN')) {
+    define('EFI_WEBHOOK_TOKEN', 'TROQUE_POR_UM_TOKEN_ALEATORIO_FORTE');
+}
+
+// Regras padrão da Mensalidade
+if (!defined('MENSALIDADE_PLANO_PADRAO')) {
+    define('MENSALIDADE_PLANO_PADRAO', 'Plano Mensal AtendeAí');
+}
+if (!defined('MENSALIDADE_VALOR_PADRAO')) {
+    define('MENSALIDADE_VALOR_PADRAO', 99.90);
+}
+if (!defined('MENSALIDADE_DIAS_AVISO')) {
+    define('MENSALIDADE_DIAS_AVISO', 5);
+}
+if (!defined('MENSALIDADE_DIAS_TOLERANCIA')) {
+    define('MENSALIDADE_DIAS_TOLERANCIA', 5);
+}
+if (!defined('MENSALIDADE_EXPIRACAO_PIX')) {
+    define('MENSALIDADE_EXPIRACAO_PIX', 3600);
+}

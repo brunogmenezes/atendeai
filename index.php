@@ -1,7 +1,10 @@
 <?php
     require_once 'config.php';
     require_once 'auth.php';
+    require_once 'mensalidade_helper.php';
     verificarSessao();
+
+    $statusAssinatura = obterStatusAssinatura($pdo);
 
 
     $stmt = $pdo->prepare("SELECT * FROM usuarios WHERE username = :username");
@@ -24,6 +27,11 @@
     }
 
     $page = $_GET['page'] ?? 'InicioPVD';
+
+    // Se a assinatura estiver suspensa e o usuário puder gerenciar mensalidades, abre direto na tela de pagamento
+    if ($statusAssinatura['bloqueado'] && $page !== 'Mensalidade' && temPermissao('gerenciar_mensalidade')) {
+        $page = 'Mensalidade';
+    }
 ?>
 
 <!DOCTYPE html>
@@ -288,6 +296,22 @@
                                 </li>
                              <?php endif; ?>
 
+                             <?php if(temPermissao('gerenciar_mensalidade')): ?>
+                                <li class="nav-item <?php echo ($page == 'Mensalidade') ? 'active' : ''; ?>">
+                                    <a href="index.php?page=Mensalidade">
+                                        <i class="fas fa-receipt"></i>
+                                        <p>Mensalidade</p>
+                                        <?php if ($statusAssinatura['situacao'] === 'BLOQUEADA'): ?>
+                                            <span class="badge badge-danger">Suspensa</span>
+                                        <?php elseif ($statusAssinatura['situacao'] === 'TOLERANCIA'): ?>
+                                            <span class="badge badge-warning">Atraso</span>
+                                        <?php elseif ($statusAssinatura['situacao'] === 'AVISO_VENCIMENTO'): ?>
+                                            <span class="badge badge-info">Vence logo</span>
+                                        <?php endif; ?>
+                                    </a>
+                                </li>
+                             <?php endif; ?>
+
                              <?php if(temPermissao('gerenciar_sistema') || temPermissao('visualizar_backup')): ?>
                                 <li class="nav-item <?php echo ($page == 'ListarEmpresa' || $page == 'ListarSalarios' || $page == 'ListarPerfis' || $page == 'ListarSistema' || $page == 'ListarBackups') ? 'active' : ''; ?>">
                                     <a data-bs-toggle="collapse" href="#sistema">
@@ -368,33 +392,69 @@
                                 'ListarPerfis' => 'gerenciar_sistema',
                                 'ListarBackups' => 'visualizar_backup',
                                 'ListarCompras' => 'listar_compras',
-                                'AdicionarCompra' => 'lancar_compras'
+                                'AdicionarCompra' => 'lancar_compras',
+                                'Mensalidade' => 'gerenciar_mensalidade'
                             ];
 
                             $active_page = !isset($_GET['page']) ? 'InicioPVD' : $page;
-                            
-                            if (isset($page_permissions[$active_page]) && !temPermissao($page_permissions[$active_page])) {
+
+                            // Banner preventivo de vencimento ou tolerância (quando ainda não bloqueado)
+                            if (!$statusAssinatura['bloqueado'] && $active_page !== 'Mensalidade' && in_array($statusAssinatura['situacao'], ['AVISO_VENCIMENTO', 'TOLERANCIA'], true)) {
+                                $vencFmt = date('d/m/Y', strtotime($statusAssinatura['proximo_vencimento']));
+                                if ($statusAssinatura['situacao'] === 'TOLERANCIA') {
+                                    $alertClass = 'alert-danger';
+                                    $alertMsg   = '<strong>Mensalidade em atraso:</strong> venceu em ' . $vencFmt . '. Regularize em até <strong>' . (int)$statusAssinatura['dias_ate_bloqueio'] . ' dia(s)</strong> para evitar a suspensão do sistema.';
+                                } else {
+                                    $alertClass = 'alert-warning';
+                                    $alertMsg   = '<strong>Lembrete de mensalidade:</strong> sua assinatura vence em <strong>' . $vencFmt . '</strong>.';
+                                }
+                                echo '<div class="alert ' . $alertClass . ' d-flex flex-wrap align-items-center justify-content-between gap-2 shadow-sm mb-3" role="alert">';
+                                echo '<div><i class="fas fa-exclamation-circle me-2"></i>' . $alertMsg . '</div>';
+                                if (temPermissao('gerenciar_mensalidade')) {
+                                    echo '<a href="index.php?page=Mensalidade" class="btn btn-sm btn-dark fw-semibold"><i class="fas fa-qrcode me-1"></i>Pagar via Pix</a>';
+                                }
+                                echo '</div>';
+                            }
+
+                            // Bloqueio automático após término da tolerância: libera apenas a tela de Mensalidade
+                            if ($statusAssinatura['bloqueado'] && $active_page !== 'Mensalidade') {
+                                if (temPermissao('gerenciar_mensalidade')) {
+                                    $active_page = 'Mensalidade';
+                                    $page = 'Mensalidade';
+                                } else {
+                                    echo '<div class="card border-danger shadow-sm mt-4"><div class="card-body text-center py-5">';
+                                    echo '<i class="fas fa-lock fa-3x text-danger mb-3"></i>';
+                                    echo '<h4 class="fw-bold text-danger">Assinatura Temporariamente Suspensa</h4>';
+                                    echo '<p class="text-muted mb-0">O acesso ao sistema foi pausado por pendência na mensalidade. Solicite ao Administrador da empresa para regularizar o pagamento na área de Mensalidades.</p>';
+                                    echo '</div></div>';
+                                    $active_page = '__BLOQUEADO_OPERADOR__';
+                                }
+                            }
+
+                            if ($active_page === '__BLOQUEADO_OPERADOR__') {
+                                // Aviso já exibido acima
+                            } elseif (isset($page_permissions[$active_page]) && !temPermissao($page_permissions[$active_page])) {
                                 echo '<div class="alert alert-danger mt-4"><i class="fas fa-exclamation-triangle me-2"></i><b>Acesso Negado:</b> Você não tem permissão para acessar esta página.</div>';
                             } else {
-                                if(!isset($_GET['page'])) { include('pagePVD.php'); }
-                                else if ($page=='Dashboard') { include('pageDashboard.php'); }
-                                else if ($page=='InicioPVD') { include('pagePVD.php'); }
-                                else if ($page=='ListarVendas') { include('pageListarVendas.php'); }
-                                else if ($page=='ListarProdutos') { include('pageListarProdutos.php'); }
-                                else if ($page=='ListarClientes') { include('pageListarClientes.php'); }
-                                else if ($page=='ListarFinanceiro') { include('pageListarFinanceiro.php'); }
-                                else if ($page=='ListarTransferencias') { include('pageListarTransferencias.php'); }
-                                else if ($page=='ListarFechamentos') { include('pageListarFechamentos.php'); }
-                                else if ($page=='ListarDespesasFixas') { include('pageListarDespesasFixas.php'); }
-                                else if ($page=='ListarSalarios') { include('pageListarSalarios.php'); }
-                                else if ($page=='ListarTipoPagamento') { include('pageListarTipoPagamento.php'); }
-                                else if ($page=='ListarContas') { include('pageListarContas.php'); }
-                                else if ($page=='ListarRelatorios') { include('pageListarRelatorios.php'); }
-                                else if ($page=='ListarEmpresa') { include('pageListarEmpresa.php'); }
-                                else if ($page=='ListarCompras') { include('pageListarCompras.php'); }
-                                else if ($page=='AdicionarCompra') { include('pageAdicionarCompra.php'); }
-                                else if ($page=='ListarPerfis') { include('pageListarPerfis.php'); }
-                                else if ($page=='ListarBackups') { include('pageListarBackups.php'); }
+                                if($active_page == 'InicioPVD') { include('pagePVD.php'); }
+                                else if ($active_page == 'Dashboard') { include('pageDashboard.php'); }
+                                else if ($active_page == 'ListarVendas') { include('pageListarVendas.php'); }
+                                else if ($active_page == 'ListarProdutos') { include('pageListarProdutos.php'); }
+                                else if ($active_page == 'ListarClientes') { include('pageListarClientes.php'); }
+                                else if ($active_page == 'ListarFinanceiro') { include('pageListarFinanceiro.php'); }
+                                else if ($active_page == 'ListarTransferencias') { include('pageListarTransferencias.php'); }
+                                else if ($active_page == 'ListarFechamentos') { include('pageListarFechamentos.php'); }
+                                else if ($active_page == 'ListarDespesasFixas') { include('pageListarDespesasFixas.php'); }
+                                else if ($active_page == 'ListarSalarios') { include('pageListarSalarios.php'); }
+                                else if ($active_page == 'ListarTipoPagamento') { include('pageListarTipoPagamento.php'); }
+                                else if ($active_page == 'ListarContas') { include('pageListarContas.php'); }
+                                else if ($active_page == 'ListarRelatorios') { include('pageListarRelatorios.php'); }
+                                else if ($active_page == 'ListarEmpresa') { include('pageListarEmpresa.php'); }
+                                else if ($active_page == 'ListarCompras') { include('pageListarCompras.php'); }
+                                else if ($active_page == 'AdicionarCompra') { include('pageAdicionarCompra.php'); }
+                                else if ($active_page == 'ListarPerfis') { include('pageListarPerfis.php'); }
+                                else if ($active_page == 'ListarBackups') { include('pageListarBackups.php'); }
+                                else if ($active_page == 'Mensalidade') { include('pageMensalidade.php'); }
                             }
                         ?>
                     </div>

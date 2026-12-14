@@ -1,2 +1,7 @@
 config.php
+config_efi.php
+certs/*.p12
+certs/*.pem
+certs/*.crt
+certs/*.key
 scratch/
