@@ -10,7 +10,9 @@ if (!temPermissao('gerenciar_mensalidade')) {
     return;
 }
 
-$assinatura = obterStatusAssinatura($pdo);
+$assinatura = (isset($statusAssinatura) && is_array($statusAssinatura))
+    ? $statusAssinatura
+    : obterStatusAssinatura($pdo, true);
 $historico  = listarHistoricoMensalidades($pdo, 50);
 $usandoPm   = (($assinatura['modo'] ?? 'local') === 'portal_manager');
 $pmConfig   = !empty($assinatura['pm_configurado']);
@@ -365,6 +367,22 @@ if ($chaveInvalida) {
             <?php endif; ?>
         </div>
     </div>
+
+    <!-- Aviso de bloqueio ativo -->
+    <?php if (!empty($assinatura['bloqueado'])): ?>
+        <div class="alert alert-danger border-0 shadow-sm rounded-3 d-flex align-items-start gap-3 mb-4" role="alert">
+            <i class="fas fa-lock fa-lg mt-1"></i>
+            <div>
+                <div class="fw-bold">
+                    <?= $chaveInvalida ? 'Sistema bloqueado: Chave de licença inválida ou revogada' : 'Sistema temporariamente bloqueado' ?>
+                </div>
+                <div class="small">
+                    Os demais módulos (PDV, Dashboard, Vendas, Estoque e Financeiro) estão pausados até a regularização da assinatura.
+                    <?= !empty($assinatura['mensagem']) ? '<strong>Motivo:</strong> ' . htmlspecialchars((string)$assinatura['mensagem']) : '' ?>
+                </div>
+            </div>
+        </div>
+    <?php endif; ?>
 
     <!-- Card de Ativação de Chave (destacado quando ainda não vinculado ou quando a chave foi revogada) -->
     <?php if ($precisaAtivar): ?>

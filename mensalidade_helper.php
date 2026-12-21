@@ -109,9 +109,21 @@ function obterConfigPortalManager(PDO $pdo): array
 }
 
 /**
+ * Define o TTL do cache de licença: 5s para conexão local (127.0.0.1/localhost) e 15s para remota.
+ */
+function resolverTtlCachePortalManager(string $apiUrl): int
+{
+    $host = strtolower((string)(parse_url($apiUrl, PHP_URL_HOST) ?? ''));
+    if ($host === '127.0.0.1' || $host === 'localhost' || $host === '::1') {
+        return 5;
+    }
+    return 15;
+}
+
+/**
  * Instancia o cliente do Portal Manager se houver chave configurada.
  */
-function criarClientePortalManager(PDO $pdo, int $cacheTtl = 120): ?PortalManagerClient
+function criarClientePortalManager(PDO $pdo, ?int $cacheTtl = null): ?PortalManagerClient
 {
     if (!class_exists('PortalManagerClient')) {
         return null;
@@ -120,7 +132,8 @@ function criarClientePortalManager(PDO $pdo, int $cacheTtl = 120): ?PortalManage
     if (!$cfg['configurado']) {
         return null;
     }
-    return new PortalManagerClient($cfg['api_url'], $cfg['api_key'], $cacheTtl);
+    $ttl = $cacheTtl ?? resolverTtlCachePortalManager($cfg['api_url']);
+    return new PortalManagerClient($cfg['api_url'], $cfg['api_key'], $ttl);
 }
 
 /**
@@ -349,7 +362,8 @@ function obterStatusAssinatura(PDO $pdo, bool $ignorarCache = false): array
     $pmCfg = obterConfigPortalManager($pdo);
 
     if ($pmCfg['configurado'] && class_exists('PortalManagerClient')) {
-        $client = new PortalManagerClient($pmCfg['api_url'], $pmCfg['api_key'], 120);
+        $ttl    = resolverTtlCachePortalManager($pmCfg['api_url']);
+        $client = new PortalManagerClient($pmCfg['api_url'], $pmCfg['api_key'], $ttl);
         $res    = $client->consultarLicenca($ignorarCache);
 
         if (!empty($res['ok']) && !empty($res['licenca'])) {

@@ -4,7 +4,8 @@
     require_once 'mensalidade_helper.php';
     verificarSessao();
 
-    $statusAssinatura = obterStatusAssinatura($pdo);
+    $ignorarCacheAssinatura = (($_GET['page'] ?? '') === 'Mensalidade');
+    $statusAssinatura = obterStatusAssinatura($pdo, $ignorarCacheAssinatura);
 
 
     $stmt = $pdo->prepare("SELECT * FROM usuarios WHERE username = :username");
@@ -157,6 +158,23 @@
                             </div>
                         </div>
                         <ul class="nav nav-secondary">
+                            <?php if ($statusAssinatura['bloqueado']): ?>
+                                <li class="nav-section">
+                                    <span class="sidebar-mini-icon"><i class="fa fa-lock"></i></span>
+                                    <h4 class="text-section text-danger">Acesso Bloqueado</h4>
+                                </li>
+                                <?php if (temPermissao('gerenciar_mensalidade')): ?>
+                                    <li class="nav-item active">
+                                        <a href="index.php?page=Mensalidade">
+                                            <i class="fas fa-crown text-danger"></i>
+                                            <p>Minha Assinatura</p>
+                                            <span class="badge badge-danger">
+                                                <?= ($statusAssinatura['situacao'] === 'CHAVE_INVALIDA') ? 'Chave' : 'Suspensa' ?>
+                                            </span>
+                                        </a>
+                                    </li>
+                                <?php endif; ?>
+                            <?php else: ?>
                             <?php if(temPermissao('ver_dashboard')): ?>
                                 <li class="nav-section">
                                     <span class="sidebar-mini-icon"><i class="fa fa-ellipsis-h"></i></span>
@@ -356,6 +374,7 @@
                                         </ul>
                                     </div>
                                 </li>
+                            <?php endif; ?>
                             <?php endif; ?>
                         </ul>
                     </div>
