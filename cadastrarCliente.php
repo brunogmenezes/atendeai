@@ -5,35 +5,38 @@ include("funcoes.php");
 require_once 'auth.php';
 verificarSessao();
 
-// Verificando se o formulário foi enviado
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    // Coletando os dados do formulário
-    $nome = trim($_POST['nome']);
-    $data_nascimento = trim($_POST['data_nascimento']);
-    $telefone = trim($_POST['telefone']);
+    $nome            = trim((string)($_POST['nome'] ?? ''));
+    $data_nascimento = trim((string)($_POST['data_nascimento'] ?? ''));
+    $telefone        = trim((string)($_POST['telefone'] ?? ''));
 
     try {
-
-        // Validando a data de nascimento
-        $data_nascimento_formatada = date('Y-m-d', strtotime($data_nascimento));
-        if (!$data_nascimento_formatada) {
-            throw new Exception("Data de nascimento inválida!");
+        if ($nome === '') {
+            throw new Exception("O nome do cliente é obrigatório.");
         }
 
-        // Inserindo o novo cliente
-        $query = "INSERT INTO clientes (nome, data_nascimento, telefone) 
+        $data_nascimento_formatada = null;
+        if ($data_nascimento !== '') {
+            $ts = strtotime($data_nascimento);
+            if ($ts === false) {
+                throw new Exception("Data de nascimento inválida!");
+            }
+            $data_nascimento_formatada = date('Y-m-d', $ts);
+        }
+
+        $telefoneLimpo = $telefone !== '' ? preg_replace('/[^\d\(\)\-\s\+]/', '', $telefone) : null;
+
+        $query = "INSERT INTO clientes (nome, data_nascimento, telefone)
                   VALUES (:nome, :data_nascimento, :telefone)";
         $stmt = $pdo->prepare($query);
         $stmt->execute([
-            ':nome' => $nome,
+            ':nome'            => $nome,
             ':data_nascimento' => $data_nascimento_formatada,
-            ':telefone' => $telefone
+            ':telefone'        => $telefoneLimpo,
         ]);
 
-        // Recuperar o ID do cliente inserido
         $clienteId = $pdo->lastInsertId();
 
-        // Registra a auditoria
         registrarAuditoria(
             $_SESSION['user_id'],
             'Cadastrou um cliente',
@@ -41,11 +44,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             ['idCliente' => $clienteId]
         );
 
-        // Redirecionando para a página de gerenciamento de clientes
-        header('Location: index.php?page=ListarClientes');
+        header('Location: index.php?page=ListarClientes&msg=cadastrado');
         exit;
     } catch (Exception $e) {
-        die("Erro ao cadastrar cliente: " . $e->getMessage());
+        header('Location: index.php?page=ListarClientes&error=' . urlencode('Erro ao cadastrar cliente: ' . $e->getMessage()));
+        exit;
     }
 }
-?>

@@ -106,29 +106,47 @@ function buscarConversas()
     }
 }
 
-    // Função para buscar clientes com paginação
-    function buscarClientes($filtro = '', $valor = '', $limite = 10, $offset = 0)
+    // Função para buscar clientes com paginação e filtro seguro
+    function buscarClientes($filtro = '', $valor = '', $limite = 10, $offset = 0, $apenasAniversariantes = false)
     {
-        global $pdo; // Usa o PDO configurado no `config.php`
-        $query = "SELECT * FROM clientes ORDER BY id ASC";
+        global $pdo;
+        $where  = [];
+        $params = [];
 
-        if ($filtro && $valor)
-        {
-            $query .= " WHERE " . $filtro . " ILIKE :valor";
+        $valorTrim = trim((string)$valor);
+        if ($valorTrim !== '') {
+            if ($filtro === 'nome') {
+                $where[]          = "nome ILIKE :valor";
+                $params[':valor'] = '%' . $valorTrim . '%';
+            } elseif ($filtro === 'telefone') {
+                $where[]          = "telefone ILIKE :valor";
+                $params[':valor'] = '%' . $valorTrim . '%';
+            } else {
+                $where[]          = "(nome ILIKE :valor OR COALESCE(telefone, '') ILIKE :valor)";
+                $params[':valor'] = '%' . $valorTrim . '%';
+            }
         }
-    
+
+        if ($apenasAniversariantes) {
+            $where[] = "data_nascimento IS NOT NULL AND EXTRACT(MONTH FROM data_nascimento) = EXTRACT(MONTH FROM CURRENT_DATE)";
+        }
+
+        $query = "SELECT * FROM clientes";
+        if (!empty($where)) {
+            $query .= " WHERE " . implode(' AND ', $where);
+        }
+        $query .= $apenasAniversariantes
+            ? " ORDER BY EXTRACT(DAY FROM data_nascimento) ASC, nome ASC"
+            : " ORDER BY id DESC";
         $query .= " LIMIT :limite OFFSET :offset";
-    
-        $stmt = $pdo->prepare($query);
 
-        if ($filtro && $valor)
-        {
-            $stmt->execute([':valor' => "%$valor%", ':limite' => $limite, ':offset' => $offset]);
+        $stmt = $pdo->prepare($query);
+        foreach ($params as $k => $v) {
+            $stmt->bindValue($k, $v, PDO::PARAM_STR);
         }
-        else
-        {
-            $stmt->execute([':limite' => $limite, ':offset' => $offset]);
-        }
+        $stmt->bindValue(':limite', max(1, (int)$limite), PDO::PARAM_INT);
+        $stmt->bindValue(':offset', max(0, (int)$offset), PDO::PARAM_INT);
+        $stmt->execute();
 
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
@@ -1447,28 +1465,42 @@ function buscarFechamentos($limite = 10, $offset = 0)
     }
 
     // Função para contar o total de clientes
-    function contarClientes($filtro = '', $valor = '')
+    function contarClientes($filtro = '', $valor = '', $apenasAniversariantes = false)
     {
-        global $pdo; // Usa o PDO configurado no `config.php`
+        global $pdo;
+        $where  = [];
+        $params = [];
+
+        $valorTrim = trim((string)$valor);
+        if ($valorTrim !== '') {
+            if ($filtro === 'nome') {
+                $where[]          = "nome ILIKE :valor";
+                $params[':valor'] = '%' . $valorTrim . '%';
+            } elseif ($filtro === 'telefone') {
+                $where[]          = "telefone ILIKE :valor";
+                $params[':valor'] = '%' . $valorTrim . '%';
+            } else {
+                $where[]          = "(nome ILIKE :valor OR COALESCE(telefone, '') ILIKE :valor)";
+                $params[':valor'] = '%' . $valorTrim . '%';
+            }
+        }
+
+        if ($apenasAniversariantes) {
+            $where[] = "data_nascimento IS NOT NULL AND EXTRACT(MONTH FROM data_nascimento) = EXTRACT(MONTH FROM CURRENT_DATE)";
+        }
+
         $query = "SELECT COUNT(*) FROM clientes";
-
-        if ($filtro && $valor)
-        {
-            $query .= " WHERE " . $filtro . " ILIKE :valor";
+        if (!empty($where)) {
+            $query .= " WHERE " . implode(' AND ', $where);
         }
-    
+
         $stmt = $pdo->prepare($query);
-    
-        if ($filtro && $valor)
-        {
-            $stmt->execute([':valor' => "%$valor%"]);
+        foreach ($params as $k => $v) {
+            $stmt->bindValue($k, $v, PDO::PARAM_STR);
         }
-        else
-        {
-            $stmt->execute();
-        }
+        $stmt->execute();
 
-        return $stmt->fetchColumn();
+        return (int)$stmt->fetchColumn();
     }
 
     // Função para contar o total de contas
