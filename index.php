@@ -82,6 +82,7 @@
         <link rel="stylesheet" href="assets/css/kaiadmin.min.css" />
         <link rel="stylesheet" href="assets/css/demo.css" />
         <link rel="stylesheet" href="css/dashboard-enhanced.css" />
+        <link rel="stylesheet" href="css/natal.css" />
     </head>
     <body>
         <div class="wrapper">
@@ -120,7 +121,12 @@
                 <div class="sidebar-wrapper scrollbar scrollbar-inner">
                     <div class="sidebar-content">
                         <div class="user">
-                            <div class="avatar-sm float-start me-2">
+                            <div class="avatar-sm float-start me-2 natal-avatar-wrap">
+                                <svg class="natal-santa-hat" viewBox="0 0 64 64" aria-hidden="true">
+                                    <path d="M12 42 C16 18, 36 10, 52 24 C44 26, 40 34, 42 42 Z" fill="#dc2626"/>
+                                    <path d="M10 42 C10 38, 44 38, 44 42 C44 47, 10 47, 10 42 Z" fill="#ffffff"/>
+                                    <circle cx="52" cy="24" r="6" fill="#ffffff"/>
+                                </svg>
                                 <div class="avatar-title rounded-circle border border-white bg-primary text-white fw-bold">
                                     <?= strtoupper(substr($user['username'], 0, 1)) ?>
                                 </div>
@@ -461,9 +467,15 @@
                 </div>
 
                 <footer class="footer">
-                    <div class="container-fluid d-flex justify-content-between">
+                    <div class="container-fluid d-flex flex-wrap justify-content-between align-items-center gap-2">
                         <div class="copyright">
                             <?=date('Y');?>, feito por <a href="https://netsolutions.com.br" target="_blank">NetSolutions</a>
+                        </div>
+                        <div class="natal-footer-badge">
+                            <span class="natal-greeting"><span aria-hidden="true">&#127876;</span> Boas Festas!</span>
+                            <button type="button" class="natal-toggle-btn" title="Ativar ou desativar decoração natalina">
+                                <span aria-hidden="true">&#10052;</span> Clima de Natal: Ativo
+                            </button>
                         </div>
                     </div>
                 </footer>
@@ -515,5 +527,6 @@
         <script src="assets/js/plugin/jsvectormap/world-merc.js"></script>
         <script src="assets/js/plugin/sweetalert/sweetalert.min.js"></script>
         <script src="assets/js/kaiadmin.min.js"></script>
+        <script src="assets/js/natal.js" defer></script>
     </body>
 </html>

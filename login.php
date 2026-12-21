@@ -82,6 +82,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/natal.css">
     <style>
         * {
             box-sizing: border-box;
@@ -212,7 +213,7 @@
         }
     </style>
 </head>
-<body>
+<body class="natal-login-page">
     <div class="login-card">
         <!-- Logo / Identidade da Empresa -->
         <div class="logo-wrapper">
@@ -263,9 +264,17 @@
 
         <div class="login-footer">
             &copy; <?php echo date('Y'); ?> <strong><?= htmlspecialchars($empresaNome) ?></strong> &bull; AtendeAI
+            <div>
+                <span class="natal-login-greeting"><span aria-hidden="true">&#127876;</span> Feliz Natal e Boas Festas!</span>
+            </div>
         </div>
     </div>
 
+    <button type="button" class="natal-toggle-btn natal-login-toggle" title="Ativar ou desativar decoração natalina">
+        <span aria-hidden="true">&#10052;</span> Clima de Natal: Ativo
+    </button>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="assets/js/natal.js" defer></script>
 </body>
 </html>
