@@ -99,7 +99,15 @@ function contarModelosPorProdutos(PDO $pdo, array $produtoIds): array
         SELECT
             produto_id,
             COUNT(*) AS total,
-            SUM(CASE WHEN disponivel THEN 1 ELSE 0 END) AS disponiveis
+            SUM(CASE WHEN disponivel THEN 1 ELSE 0 END) AS disponiveis,
+            (
+                SELECT pm2.imagem
+                FROM produto_modelos pm2
+                WHERE pm2.produto_id = produto_modelos.produto_id
+                  AND pm2.disponivel = TRUE
+                ORDER BY pm2.id DESC
+                LIMIT 1
+            ) AS capa_disponivel
         FROM produto_modelos
         WHERE produto_id IN ($placeholders)
         GROUP BY produto_id
@@ -112,7 +120,8 @@ function contarModelosPorProdutos(PDO $pdo, array $produtoIds): array
     foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
         $mapa[(int)$row['produto_id']] = [
             'total' => (int)$row['total'],
-            'disponiveis' => (int)$row['disponiveis']
+            'disponiveis' => (int)$row['disponiveis'],
+            'capa' => !empty($row['capa_disponivel']) ? ('uploads/' . $row['capa_disponivel']) : null
         ];
     }
 

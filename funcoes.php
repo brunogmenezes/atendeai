@@ -42,24 +42,39 @@ verificarSessao();
     function buscarProdutos($filtro = '', $valor = '', $limite = 10, $offset = 0)
     {
         global $pdo; // Usa o PDO configurado no `config.php`
-        // Monta a consulta com WHERE antes do ORDER BY para manter SQL válido
         $query = "SELECT * FROM produtos";
+        $valor = trim((string)$valor);
+        $colunasPermitidas = ['nome', 'descricao'];
 
         $params = [
-            ':limite' => $limite,
-            ':offset' => $offset
+            ':limite' => (int)$limite,
+            ':offset' => (int)$offset
         ];
 
-        if ($filtro && $valor)
+        if ($valor !== '')
         {
-            $query .= " WHERE " . $filtro . " ILIKE :valor";
-            $params[':valor'] = "%$valor%";
+            if (in_array($filtro, $colunasPermitidas, true)) {
+                $query .= " WHERE " . $filtro . " ILIKE :valor";
+                $params[':valor'] = "%$valor%";
+            } else {
+                $condicoes = ["nome ILIKE :valor", "COALESCE(descricao, '') ILIKE :valor"];
+                $params[':valor'] = "%$valor%";
+                if (ctype_digit($valor)) {
+                    $condicoes[] = "id = :id_exato";
+                    $params[':id_exato'] = (int)$valor;
+                }
+                $query .= " WHERE (" . implode(" OR ", $condicoes) . ")";
+            }
         }
 
         $query .= " ORDER BY id ASC LIMIT :limite OFFSET :offset";
-    
+
         $stmt = $pdo->prepare($query);
-        $stmt->execute($params);
+        foreach ($params as $k => $v) {
+            $type = is_int($v) ? PDO::PARAM_INT : PDO::PARAM_STR;
+            $stmt->bindValue($k, $v, $type);
+        }
+        $stmt->execute();
 
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
@@ -1378,24 +1393,34 @@ function buscarFechamentos($limite = 10, $offset = 0)
     {
         global $pdo; // Usa o PDO configurado no `config.php`
         $query = "SELECT COUNT(*) FROM produtos";
+        $valor = trim((string)$valor);
+        $colunasPermitidas = ['nome', 'descricao'];
+        $params = [];
 
-        if ($filtro && $valor)
+        if ($valor !== '')
         {
-            $query .= " WHERE " . $filtro . " ILIKE :valor";
+            if (in_array($filtro, $colunasPermitidas, true)) {
+                $query .= " WHERE " . $filtro . " ILIKE :valor";
+                $params[':valor'] = "%$valor%";
+            } else {
+                $condicoes = ["nome ILIKE :valor", "COALESCE(descricao, '') ILIKE :valor"];
+                $params[':valor'] = "%$valor%";
+                if (ctype_digit($valor)) {
+                    $condicoes[] = "id = :id_exato";
+                    $params[':id_exato'] = (int)$valor;
+                }
+                $query .= " WHERE (" . implode(" OR ", $condicoes) . ")";
+            }
         }
-    
+
         $stmt = $pdo->prepare($query);
-    
-        if ($filtro && $valor)
-        {
-            $stmt->execute([':valor' => "%$valor%"]);
+        foreach ($params as $k => $v) {
+            $type = is_int($v) ? PDO::PARAM_INT : PDO::PARAM_STR;
+            $stmt->bindValue($k, $v, $type);
         }
-        else
-        {
-            $stmt->execute();
-        }
+        $stmt->execute();
 
-        return $stmt->fetchColumn();
+        return (int)$stmt->fetchColumn();
     }
 
     // Função para contar o total de clientes

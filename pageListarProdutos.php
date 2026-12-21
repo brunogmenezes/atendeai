@@ -5,16 +5,18 @@ require_once 'auth.php';
 require_once 'catalogo_helper.php';
 verificarSessao();
 
-$filtro = $_GET['filtro'] ?? '';
-$valor = $_GET['valor'] ?? '';
-$pagina = max(1, (int)($_GET['pagina'] ?? 1));
+$filtro = trim((string)($_GET['filtro'] ?? ''));
+$valor = trim((string)($_GET['valor'] ?? ''));
 $limite = 10;
+$totalProdutos = contarProdutos($filtro, $valor);
+$totalPaginas = max(1, (int)ceil($totalProdutos / $limite));
+$pagina = max(1, min($totalPaginas, (int)($_GET['pagina'] ?? 1)));
 $offset = ($pagina - 1) * $limite;
 
 // Buscar produtos com paginação
 $produtos = buscarProdutos($filtro, $valor, $limite, $offset);
-$totalProdutos = contarProdutos($filtro, $valor);
-$totalPaginas = max(1, (int)ceil($totalProdutos / $limite));
+$registroInicio = $totalProdutos > 0 ? ($offset + 1) : 0;
+$registroFim = min($offset + $limite, $totalProdutos);
 
 $urlBaseCatalogo = obterUrlBaseCatalogo();
 $linkCatalogoGeral = $urlBaseCatalogo . '/catalogo.php';
@@ -71,6 +73,41 @@ try {
                 </div>
             </div>
             <div class="card-body p-0">
+                <!-- Barra de Busca -->
+                <div class="p-3 border-bottom bg-light">
+                    <form method="GET" action="index.php" class="row g-2 align-items-center">
+                        <input type="hidden" name="page" value="ListarProdutos">
+                        <input type="hidden" name="pagina" value="1">
+                        <div class="col-md-6 col-lg-5">
+                            <div class="input-group">
+                                <span class="input-group-text bg-white border-end-0 text-muted">
+                                    <i class="fas fa-search"></i>
+                                </span>
+                                <input type="text"
+                                       name="valor"
+                                       class="form-control border-start-0"
+                                       placeholder="Buscar produto por nome, descrição ou ID..."
+                                       value="<?= htmlspecialchars($valor) ?>">
+                            </div>
+                        </div>
+                        <div class="col-auto d-flex gap-2">
+                            <button type="submit" class="btn btn-primary btn-round btn-sm px-3">
+                                <i class="fas fa-search me-1"></i> Buscar
+                            </button>
+                            <?php if ($valor !== ''): ?>
+                                <a href="index.php?page=ListarProdutos" class="btn btn-outline-secondary btn-round btn-sm px-3">
+                                    <i class="fas fa-times me-1"></i> Limpar
+                                </a>
+                            <?php endif; ?>
+                        </div>
+                        <?php if ($valor !== ''): ?>
+                            <div class="col-12 col-md text-md-end small text-muted">
+                                <?= $totalProdutos ?> <?= $totalProdutos === 1 ? 'resultado encontrado' : 'resultados encontrados' ?> para "<strong><?= htmlspecialchars($valor) ?></strong>"
+                            </div>
+                        <?php endif; ?>
+                    </form>
+                </div>
+
                 <div class="table-responsive">
                     <table class="table align-items-center mb-0">
                         <thead class="thead-light">
@@ -89,19 +126,26 @@ try {
                                     <tr>
                                         <td>#<?= $produto['id']; ?></td>
                                         <td class="text-start">
+                                            <?php
+                                                $infoMod = $contagemModelos[(int)$produto['id']] ?? ['total' => 0, 'disponiveis' => 0, 'capa' => null];
+                                            ?>
                                             <div class="d-flex align-items-center">
-                                                <?php if($produto['imagem']): ?>
-                                                    <img src="uploads/<?= $produto['imagem'] ?>" class="avatar-sm rounded-circle me-2" style="object-fit: cover;">
-                                                <?php else: ?>
-                                                    <div class="avatar-sm rounded-circle me-2 bg-light d-flex align-items-center justify-content-center">
-                                                        <i class="fa fa-box text-muted"></i>
-                                                    </div>
-                                                <?php endif; ?>
+                                                <button type="button"
+                                                        id="thumb-modelos-<?= (int)$produto['id'] ?>"
+                                                        class="p-0 border-0 bg-transparent me-2 open-modelos-modal"
+                                                        data-id="<?= (int)$produto['id']; ?>"
+                                                        data-nome="<?= htmlspecialchars($produto['nome']); ?>"
+                                                        title="Ver ou adicionar fotos dos modelos disponíveis">
+                                                    <?php if (!empty($infoMod['capa'])): ?>
+                                                        <img src="<?= htmlspecialchars($infoMod['capa']) ?>" class="avatar-sm rounded-circle" style="object-fit: cover; border: 2px solid #e2e8f0;">
+                                                    <?php else: ?>
+                                                        <div class="avatar-sm rounded-circle bg-light d-flex align-items-center justify-content-center border">
+                                                            <i class="fas fa-images text-muted"></i>
+                                                        </div>
+                                                    <?php endif; ?>
+                                                </button>
                                                 <div>
                                                     <span class="fw-bold"><?= htmlspecialchars($produto['nome']); ?></span>
-                                                    <?php
-                                                        $infoMod = $contagemModelos[(int)$produto['id']] ?? ['total' => 0, 'disponiveis' => 0];
-                                                    ?>
                                                     <span id="badge-modelos-<?= (int)$produto['id'] ?>" class="ms-1">
                                                         <?php if ($infoMod['total'] > 0): ?>
                                                             <span class="badge <?= $infoMod['disponiveis'] > 0 ? 'bg-success' : 'bg-secondary' ?>" style="font-size:0.7rem;">
@@ -142,9 +186,6 @@ try {
                                                     title="Copiar link público deste produto para WhatsApp">
                                                     <i class="fas fa-share-alt"></i>
                                                 </button>
-                                                <button type="button" class="btn btn-link btn-info open-verFoto-modal" data-imagem="<?= $produto['imagem']; ?>" data-bs-toggle="modal" data-bs-target="#verFotoProductModal" title="Ver Foto">
-                                                    <i class="fa fa-camera"></i>
-                                                </button>
                                                 <button type="button" class="btn btn-link btn-primary open-edit-modal" 
                                                     data-id="<?= $produto['id']; ?>" 
                                                     data-nome="<?= $produto['nome']; ?>" 
@@ -176,36 +217,60 @@ try {
                 </div>
             </div>
             <?php if ($totalPaginas > 1): ?>
-                <div class="card-footer">
-                    <ul class="pagination pg-primary mb-0 justify-content-end">
-                        <?php for ($i = 1; $i <= $totalPaginas; $i++): ?>
-                            <li class="page-item <?= ($pagina == $i) ? 'active' : '' ?>">
-                                <a class="page-link" href="index.php?page=ListarProdutos&pagina=<?= $i ?>&filtro=<?= urlencode($filtro) ?>&valor=<?= urlencode($valor) ?>"><?= $i ?></a>
+                <?php
+                    $janela = 2;
+                    $inicioPag = max(2, $pagina - $janela);
+                    $fimPag = min($totalPaginas - 1, $pagina + $janela);
+                    if ($pagina <= 3) {
+                        $fimPag = min($totalPaginas - 1, 5);
+                    } elseif ($pagina >= $totalPaginas - 2) {
+                        $inicioPag = max(2, $totalPaginas - 4);
+                    }
+                    $qsBusca = '&filtro=' . urlencode($filtro) . '&valor=' . urlencode($valor);
+                ?>
+                <div class="card-footer d-flex flex-wrap align-items-center justify-content-between gap-2">
+                    <div class="text-muted small">
+                        Mostrando <strong><?= $registroInicio ?>–<?= $registroFim ?></strong> de <strong><?= $totalProdutos ?></strong> produtos
+                        <span class="ms-1">(Página <?= $pagina ?> de <?= $totalPaginas ?>)</span>
+                    </div>
+                    <nav aria-label="Paginação de produtos">
+                        <ul class="pagination pg-primary mb-0 flex-wrap justify-content-end">
+                            <li class="page-item <?= ($pagina <= 1) ? 'disabled' : '' ?>">
+                                <a class="page-link" href="index.php?page=ListarProdutos&pagina=<?= max(1, $pagina - 1) . $qsBusca ?>" aria-label="Anterior">
+                                    <span aria-hidden="true">&lsaquo;</span>
+                                </a>
                             </li>
-                        <?php endfor; ?>
-                    </ul>
+                            <li class="page-item <?= ($pagina === 1) ? 'active' : '' ?>">
+                                <a class="page-link" href="index.php?page=ListarProdutos&pagina=1<?= $qsBusca ?>">1</a>
+                            </li>
+                            <?php if ($inicioPag > 2): ?>
+                                <li class="page-item disabled"><span class="page-link">&hellip;</span></li>
+                            <?php endif; ?>
+                            <?php for ($i = $inicioPag; $i <= $fimPag; $i++): ?>
+                                <li class="page-item <?= ($pagina === $i) ? 'active' : '' ?>">
+                                    <a class="page-link" href="index.php?page=ListarProdutos&pagina=<?= $i . $qsBusca ?>"><?= $i ?></a>
+                                </li>
+                            <?php endfor; ?>
+                            <?php if ($fimPag < $totalPaginas - 1): ?>
+                                <li class="page-item disabled"><span class="page-link">&hellip;</span></li>
+                            <?php endif; ?>
+                            <li class="page-item <?= ($pagina === $totalPaginas) ? 'active' : '' ?>">
+                                <a class="page-link" href="index.php?page=ListarProdutos&pagina=<?= $totalPaginas . $qsBusca ?>"><?= $totalPaginas ?></a>
+                            </li>
+                            <li class="page-item <?= ($pagina >= $totalPaginas) ? 'disabled' : '' ?>">
+                                <a class="page-link" href="index.php?page=ListarProdutos&pagina=<?= min($totalPaginas, $pagina + 1) . $qsBusca ?>" aria-label="Próxima">
+                                    <span aria-hidden="true">&rsaquo;</span>
+                                </a>
+                            </li>
+                        </ul>
+                    </nav>
                 </div>
             <?php endif; ?>
         </div>
     </div>
 </div>
 
-<!-- Modais (Cadastro, Edição, Exclusão, Foto) -->
-<!-- Modal de ver Foto do Produto -->
-<div class="modal fade" id="verFotoProductModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title fw-bold">Foto do Produto</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body text-center">
-                <img id="fotoProduto" src="default-image.png" alt="Foto do Produto" class="img-fluid rounded shadow">
-            </div>
-        </div>
-    </div>
-</div>
-
+<!-- Modais (Cadastro, Edição, Exclusão) -->
 <!-- Modal de Confirmação de Exclusão -->
 <div class="modal fade" id="confirmDeleteModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-sm">
@@ -251,22 +316,21 @@ try {
                             <label class="form-label">Descrição</label>
                             <textarea class="form-control" name="descricao" rows="2" placeholder="Detalhes do produto..."></textarea>
                         </div>
-                        <div class="col-md-3">
+                        <div class="col-md-4">
                             <label class="form-label">Preço de Custo</label>
                             <input name="preco_custo" type="number" step="0.01" class="form-control" required placeholder="0,00">
                         </div>
-                        <div class="col-md-3">
+                        <div class="col-md-4">
                             <label class="form-label">Qtd Inicial</label>
                             <input name="quantidade" type="number" class="form-control" required value="0">
                         </div>
-                        <div class="col-md-3">
+                        <div class="col-md-4">
                             <label class="form-label">Qtd Crítica</label>
                             <input name="quantidade_critico" type="number" class="form-control" required value="2">
                         </div>
-                        <div class="col-md-3">
-                            <label class="form-label">Imagem</label>
-                            <input type="file" class="form-control" name="imagem" accept="image/*">
-                        </div>
+                    </div>
+                    <div class="small text-muted mt-3">
+                        <i class="fas fa-images text-success me-1"></i>Após salvar, adicione as fotos dos modelos disponíveis pelo botão de galeria na listagem.
                     </div>
                     <div class="modal-footer border-0 px-0 pb-0 mt-4">
                         <button type="submit" class="btn btn-primary btn-round">Salvar Produto</button>
@@ -302,21 +366,17 @@ try {
                             <label class="form-label">Descrição</label>
                             <textarea class="form-control" id="edit_descricao" name="descricao" rows="2"></textarea>
                         </div>
-                        <div class="col-md-3">
+                        <div class="col-md-4">
                             <label class="form-label">Preço de Custo</label>
                             <input type="number" step="0.01" class="form-control" id="edit_preco_custo" name="preco_custo" required>
                         </div>
-                        <div class="col-md-3">
+                        <div class="col-md-4">
                             <label class="form-label">Estoque Atual</label>
                             <input type="number" class="form-control" id="edit_quantidade" name="quantidade" required>
                         </div>
-                        <div class="col-md-3">
+                        <div class="col-md-4">
                             <label class="form-label">Estoque Crítico</label>
                             <input type="number" class="form-control" id="edit_quantidade_critico" name="quantidade_critico" required>
-                        </div>
-                        <div class="col-md-3">
-                            <label class="form-label">Nova Imagem</label>
-                            <input type="file" class="form-control" name="imagem" accept="image/*">
                         </div>
                     </div>
                     <div class="modal-footer border-0 px-0 pb-0 mt-4">
@@ -331,16 +391,6 @@ try {
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-    // Foto
-    const verFotoButtons = document.querySelectorAll('.open-verFoto-modal');
-    const fotoProduto = document.getElementById('fotoProduto');
-    verFotoButtons.forEach(button => {
-        button.addEventListener('click', function () {
-            const caminhoImagem = this.getAttribute('data-imagem');
-            fotoProduto.src = caminhoImagem ? 'uploads/' + encodeURIComponent(caminhoImagem) : 'default-image.png';
-        });
-    });
-
     // Exclusão
     const deleteButtons = document.querySelectorAll('.open-delete-modal');
     const productIdInput = document.getElementById('productIdToDelete');
@@ -709,15 +759,26 @@ document.addEventListener('DOMContentLoaded', function () {
             .replace(/'/g, '&#39;');
     }
 
-    function atualizarBadgeLinha(produtoId, total, disponiveis) {
+    function atualizarBadgeLinha(produtoId, total, disponiveis, modelos) {
         const badgeWrap = document.getElementById('badge-modelos-' + produtoId);
-        if (!badgeWrap) return;
-        if (total > 0) {
-            const cls = disponiveis > 0 ? 'bg-success' : 'bg-secondary';
-            const label = disponiveis === 1 ? 'modelo' : 'modelos';
-            badgeWrap.innerHTML = `<span class="badge ${cls}" style="font-size:0.7rem;"><i class="fas fa-images me-1"></i>${disponiveis} ${label}</span>`;
-        } else {
-            badgeWrap.innerHTML = '';
+        if (badgeWrap) {
+            if (total > 0) {
+                const cls = disponiveis > 0 ? 'bg-success' : 'bg-secondary';
+                const label = disponiveis === 1 ? 'modelo' : 'modelos';
+                badgeWrap.innerHTML = `<span class="badge ${cls}" style="font-size:0.7rem;"><i class="fas fa-images me-1"></i>${disponiveis} ${label}</span>`;
+            } else {
+                badgeWrap.innerHTML = '';
+            }
+        }
+
+        const thumbBtn = document.getElementById('thumb-modelos-' + produtoId);
+        if (thumbBtn && Array.isArray(modelos)) {
+            const primeiroDisp = modelos.find(m => m.disponivel);
+            if (primeiroDisp && primeiroDisp.url_imagem) {
+                thumbBtn.innerHTML = `<img src="${escapeHtml(primeiroDisp.url_imagem)}" class="avatar-sm rounded-circle" style="object-fit: cover; border: 2px solid #e2e8f0;">`;
+            } else {
+                thumbBtn.innerHTML = '<div class="avatar-sm rounded-circle bg-light d-flex align-items-center justify-content-center border"><i class="fas fa-images text-muted"></i></div>';
+            }
         }
     }
 
@@ -735,7 +796,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const textoWpp = `Olá! Veja os modelos de ${produto.nome} disponíveis agora:\n${produto.link_publico}`;
         btnEnviarWpp.href = 'https://wa.me/?text=' + encodeURIComponent(textoWpp);
 
-        atualizarBadgeLinha(produto.id, total, disponiveis);
+        atualizarBadgeLinha(produto.id, total, disponiveis, modelos);
 
         if (modelos.length === 0) {
             gridEl.innerHTML = `
