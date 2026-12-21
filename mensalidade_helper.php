@@ -605,8 +605,9 @@ function listarHistoricoMensalidades(PDO $pdo, int $limite = 50): array
                         'pix_copia_cola'    => (string)($p['pix_copia_cola'] ?? ''),
                         'qrcode_base64'     => (string)($p['qrcode_base64'] ?? ''),
                         'link_visualizacao' => (string)($p['link_visualizacao'] ?? ''),
-                        'expira_em'         => $p['expira_em'] ?? null,
-                        'pago_em'           => $p['pago_em'] ?? null,
+                        'expira_em'          => $p['expira_em'] ?? null,
+                        'segundos_restantes' => isset($p['segundos_restantes']) ? max(0, (int)$p['segundos_restantes']) : null,
+                        'pago_em'            => $p['pago_em'] ?? null,
                         'criado_em'         => $p['criado_em'] ?? null,
                     ];
                 }, $lista);

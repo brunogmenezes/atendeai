@@ -389,8 +389,12 @@ try {
 
 function formatarCobrancaJson(array $row): array
 {
-    $expiraTs          = !empty($row['expira_em']) ? strtotime((string)$row['expira_em']) : null;
-    $segundosRestantes = ($expiraTs !== null && $expiraTs !== false) ? max(0, $expiraTs - time()) : 0;
+    if (isset($row['segundos_restantes']) && $row['segundos_restantes'] !== null && $row['segundos_restantes'] !== '') {
+        $segundosRestantes = max(0, (int)$row['segundos_restantes']);
+    } else {
+        $expiraTs          = !empty($row['expira_em']) ? strtotime((string)$row['expira_em']) : null;
+        $segundosRestantes = ($expiraTs !== null && $expiraTs !== false) ? max(0, $expiraTs - time()) : 0;
+    }
 
     return [
         'id'                 => (int)($row['id'] ?? 0),
