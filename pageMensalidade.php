@@ -417,6 +417,9 @@ if ($chaveInvalida) {
                                    class="form-control form-control-sm ass-key-mono"
                                    value="<?= htmlspecialchars((string)($assinatura['pm_url'] ?? PORTAL_MANAGER_DEFAULT_URL)) ?>"
                                    placeholder="https://portalatendeai.netsolutions.com.br">
+                            <small class="text-muted d-block mt-1">
+                                Dica: se o Portal Manager estiver no mesmo servidor, você pode usar <code>http://127.0.0.1:3005</code> para conexão local instantânea.
+                            </small>
                         </div>
                     </div>
                 </form>
@@ -780,6 +783,9 @@ if ($chaveInvalida) {
                     <div class="mb-2">
                         <label for="inputModalApiUrl" class="form-label small fw-bold">URL do Portal Manager</label>
                         <input type="url" id="inputModalApiUrl" name="api_url" class="form-control ass-key-mono" value="<?= htmlspecialchars((string)($assinatura['pm_url'] ?? PORTAL_MANAGER_DEFAULT_URL)) ?>" required>
+                        <small class="text-muted d-block mt-1">
+                            Mesmo servidor? Use <code>http://127.0.0.1:3005</code> para evitar DNS/SSL interno.
+                        </small>
                     </div>
                     <div id="feedbackTrocarChaveModal" class="mt-3 d-none"></div>
                 </div>

@@ -182,6 +182,8 @@ class PortalManagerClient
                 CURLOPT_POST           => true,
                 CURLOPT_POSTFIELDS     => $postFields,
                 CURLOPT_HTTPHEADER     => ['X-API-Key: ' . $this->apiKey],
+                CURLOPT_IPRESOLVE      => CURL_IPRESOLVE_V4,
+                CURLOPT_DNS_CACHE_TIMEOUT => 300,
                 CURLOPT_CONNECTTIMEOUT => 10,
                 CURLOPT_TIMEOUT        => 25,
             ]);
@@ -214,10 +216,12 @@ class PortalManagerClient
             'Accept: application/json',
         ];
         $options = [
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_CUSTOMREQUEST  => strtoupper($method),
-            CURLOPT_CONNECTTIMEOUT => 6,
-            CURLOPT_TIMEOUT        => 18,
+            CURLOPT_RETURNTRANSFER    => true,
+            CURLOPT_CUSTOMREQUEST     => strtoupper($method),
+            CURLOPT_IPRESOLVE         => CURL_IPRESOLVE_V4,
+            CURLOPT_DNS_CACHE_TIMEOUT => 300,
+            CURLOPT_CONNECTTIMEOUT    => 10,
+            CURLOPT_TIMEOUT           => 20,
         ];
 
         if ($body !== null) {
