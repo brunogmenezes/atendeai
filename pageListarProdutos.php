@@ -90,55 +90,55 @@ try {
 
     <!-- KPIs de Estoque e Catálogo -->
     <div class="dash-section-label">Resumo do Estoque</div>
-    <div class="row g-3 mb-2">
-        <div class="col-sm-6 col-xl-3">
+    <div class="row g-2 g-md-3 mb-2">
+        <div class="col-6 col-xl-3">
             <div class="card kpi-card kpi-card--hero">
                 <div class="card-body">
                     <div class="kpi-top">
-                        <span class="kpi-label">Capital em Estoque</span>
+                        <span class="kpi-label">Capital Estoque</span>
                         <span class="kpi-icon-badge"><i class="fas fa-vault"></i></span>
                     </div>
                     <div class="kpi-value">R$ <?= number_format($resumoProdutos['capital_estoque'], 2, ',', '.') ?></div>
                     <p class="kpi-meta">
-                        <span><?= number_format($resumoProdutos['total_skus'], 0, ',', '.') ?> <?= $resumoProdutos['total_skus'] === 1 ? 'produto cadastrado' : 'produtos cadastrados' ?></span>
+                        <span><?= number_format($resumoProdutos['total_skus'], 0, ',', '.') ?> <?= $resumoProdutos['total_skus'] === 1 ? 'produto' : 'produtos' ?></span>
                     </p>
                 </div>
             </div>
         </div>
 
-        <div class="col-sm-6 col-xl-3">
+        <div class="col-6 col-xl-3">
             <div class="card kpi-card kpi-card--accent-blue">
                 <div class="card-body">
                     <div class="kpi-top">
-                        <span class="kpi-label">Unidades Físicas</span>
+                        <span class="kpi-label">Unidades</span>
                         <span class="kpi-icon-badge kpi-icon--blue"><i class="fas fa-boxes"></i></span>
                     </div>
                     <div class="kpi-value"><?= number_format($resumoProdutos['total_unidades'], 0, ',', '.') ?> <small>un</small></div>
-                    <p class="kpi-meta"><span>Total disponível em estoque</span></p>
+                    <p class="kpi-meta"><span>Em estoque físico</span></p>
                 </div>
             </div>
         </div>
 
-        <div class="col-sm-6 col-xl-3">
+        <div class="col-6 col-xl-3">
             <div class="card kpi-card kpi-card--accent-green">
                 <div class="card-body">
                     <div class="kpi-top">
-                        <span class="kpi-label">Catálogo WhatsApp</span>
+                        <span class="kpi-label">Catálogo WPP</span>
                         <span class="kpi-icon-badge kpi-icon--green"><i class="fas fa-images"></i></span>
                     </div>
                     <div class="kpi-value"><?= number_format($resumoProdutos['modelos_disponiveis'], 0, ',', '.') ?> <small>fotos</small></div>
                     <p class="kpi-meta">
-                        <span>Em <?= $resumoProdutos['produtos_com_modelos'] ?> <?= $resumoProdutos['produtos_com_modelos'] === 1 ? 'produto ativo' : 'produtos ativos' ?></span>
+                        <span>Em <?= $resumoProdutos['produtos_com_modelos'] ?> <?= $resumoProdutos['produtos_com_modelos'] === 1 ? 'produto' : 'produtos' ?></span>
                     </p>
                 </div>
             </div>
         </div>
 
-        <div class="col-sm-6 col-xl-3">
+        <div class="col-6 col-xl-3">
             <div class="card kpi-card <?= $resumoProdutos['criticos'] > 0 ? 'kpi-card--accent-danger' : 'kpi-card--accent-green' ?>">
                 <div class="card-body">
                     <div class="kpi-top">
-                        <span class="kpi-label">Estoque Crítico</span>
+                        <span class="kpi-label">Críticos</span>
                         <span class="kpi-icon-badge <?= $resumoProdutos['criticos'] > 0 ? 'kpi-icon--danger' : 'kpi-icon--green' ?>">
                             <i class="fas fa-exclamation-triangle"></i>
                         </span>
@@ -148,9 +148,9 @@ try {
                     </div>
                     <p class="kpi-meta">
                         <?php if ($resumoProdutos['criticos'] > 0): ?>
-                            <span class="kpi-pill kpi-pill--danger">Reposição necessária</span>
+                            <span class="kpi-pill kpi-pill--danger">Repor estoque</span>
                         <?php else: ?>
-                            <span class="kpi-pill kpi-pill--success">Estoque saudável</span>
+                            <span class="kpi-pill kpi-pill--success">Saudável</span>
                         <?php endif; ?>
                     </p>
                 </div>
@@ -272,38 +272,42 @@ try {
                             </div>
 
                             <div class="prod-mobile-actions">
-                                <button type="button" class="btn btn-success btn-sm prod-mobile-btn-main open-modelos-modal"
-                                    data-id="<?= $pid ?>"
-                                    data-nome="<?= htmlspecialchars($produto['nome']); ?>">
-                                    <i class="fas fa-images me-1"></i> Fotos / Modelos
-                                </button>
-                                <button type="button" class="btn btn-outline-success btn-sm prod-mobile-btn-share btn-copiar-link-produto"
-                                    data-link="<?= htmlspecialchars($urlBaseCatalogo . '/catalogo.php?p=' . $pid) ?>"
-                                    data-nome="<?= htmlspecialchars($produto['nome']); ?>"
-                                    title="Copiar link para WhatsApp">
-                                    <i class="fas fa-share-alt me-1"></i> Link
-                                </button>
-                                <button type="button" class="btn btn-outline-primary btn-sm prod-mobile-btn-icon open-edit-modal"
-                                    data-id="<?= $pid ?>"
-                                    data-nome="<?= htmlspecialchars($produto['nome']); ?>"
-                                    data-descricao="<?= htmlspecialchars((string)$produto['descricao']); ?>"
-                                    data-preco_custo="<?= htmlspecialchars((string)$produto['preco_custo']); ?>"
-                                    data-preco_venda="<?= htmlspecialchars((string)$produto['preco_venda']); ?>"
-                                    data-quantidade="<?= (int)$produto['quantidade']; ?>"
-                                    data-quantidade_critico="<?= (int)$produto['quantidade_critico']; ?>"
-                                    data-bs-toggle="modal" data-bs-target="#editProductModal" title="Editar">
-                                    <i class="fa fa-edit"></i>
-                                </button>
-                                <button type="button" class="btn btn-outline-warning btn-sm prod-mobile-btn-icon open-history-modal"
-                                    data-id="<?= $pid ?>"
-                                    data-nome="<?= htmlspecialchars($produto['nome']); ?>" title="Histórico de Custos">
-                                    <i class="fa fa-history"></i>
-                                </button>
-                                <button type="button" class="btn btn-outline-danger btn-sm prod-mobile-btn-icon open-delete-modal"
-                                    data-id="<?= $pid ?>"
-                                    data-bs-toggle="modal" data-bs-target="#confirmDeleteModal" title="Excluir">
-                                    <i class="fa fa-trash-alt"></i>
-                                </button>
+                                <div class="prod-mobile-actions-primary">
+                                    <button type="button" class="btn btn-success btn-sm prod-mobile-btn-main open-modelos-modal"
+                                        data-id="<?= $pid ?>"
+                                        data-nome="<?= htmlspecialchars($produto['nome']); ?>">
+                                        <i class="fas fa-images me-1"></i> Fotos / Modelos
+                                    </button>
+                                    <button type="button" class="btn btn-outline-success btn-sm prod-mobile-btn-share btn-copiar-link-produto"
+                                        data-link="<?= htmlspecialchars($urlBaseCatalogo . '/catalogo.php?p=' . $pid) ?>"
+                                        data-nome="<?= htmlspecialchars($produto['nome']); ?>"
+                                        title="Copiar link para WhatsApp">
+                                        <i class="fas fa-share-alt me-1"></i> Link
+                                    </button>
+                                </div>
+                                <div class="prod-mobile-actions-secondary">
+                                    <button type="button" class="btn btn-outline-primary btn-sm prod-mobile-btn-sec open-edit-modal"
+                                        data-id="<?= $pid ?>"
+                                        data-nome="<?= htmlspecialchars($produto['nome']); ?>"
+                                        data-descricao="<?= htmlspecialchars((string)$produto['descricao']); ?>"
+                                        data-preco_custo="<?= htmlspecialchars((string)$produto['preco_custo']); ?>"
+                                        data-preco_venda="<?= htmlspecialchars((string)$produto['preco_venda']); ?>"
+                                        data-quantidade="<?= (int)$produto['quantidade']; ?>"
+                                        data-quantidade_critico="<?= (int)$produto['quantidade_critico']; ?>"
+                                        data-bs-toggle="modal" data-bs-target="#editProductModal">
+                                        <i class="fa fa-edit me-1"></i> Editar
+                                    </button>
+                                    <button type="button" class="btn btn-outline-warning btn-sm prod-mobile-btn-sec open-history-modal"
+                                        data-id="<?= $pid ?>"
+                                        data-nome="<?= htmlspecialchars($produto['nome']); ?>">
+                                        <i class="fa fa-history me-1"></i> Custos
+                                    </button>
+                                    <button type="button" class="btn btn-outline-danger btn-sm prod-mobile-btn-sec open-delete-modal"
+                                        data-id="<?= $pid ?>"
+                                        data-bs-toggle="modal" data-bs-target="#confirmDeleteModal">
+                                        <i class="fa fa-trash-alt me-1"></i> Excluir
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     <?php endforeach; ?>
@@ -517,7 +521,7 @@ try {
 
 <!-- Modal de Cadastro -->
 <div class="modal fade" id="addRowModal" tabindex="-1" role="dialog" aria-hidden="true">
-    <div class="modal-dialog modal-lg" role="document">
+    <div class="modal-dialog modal-lg modal-fullscreen-sm-down modal-dialog-scrollable" role="document">
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title fw-bold">Cadastrar Novo Produto</h5>
@@ -566,7 +570,7 @@ try {
 
 <!-- Modal de Edição -->
 <div class="modal fade" id="editProductModal" tabindex="-1" role="dialog" aria-hidden="true">
-    <div class="modal-dialog modal-lg" role="document">
+    <div class="modal-dialog modal-lg modal-fullscreen-sm-down modal-dialog-scrollable" role="document">
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title fw-bold">Editar Produto</h5>
@@ -647,7 +651,7 @@ document.addEventListener('DOMContentLoaded', function () {
 </script>
 <!-- Modal Histórico de Custos -->
 <div class="modal fade" id="modalHistoricoCusto" tabindex="-1" aria-labelledby="modalHistoricoCustoLabel" aria-hidden="true">
-    <div class="modal-dialog modal-lg">
+    <div class="modal-dialog modal-lg modal-fullscreen-sm-down modal-dialog-scrollable">
         <div class="modal-content">
             <div class="modal-header bg-warning text-white">
                 <h5 class="modal-title fw-bold" id="modalHistoricoCustoLabel"><i class="fas fa-history me-2"></i>Histórico de Custos: <span id="hist-produto-nome"></span></h5>
@@ -818,11 +822,11 @@ document.addEventListener('DOMContentLoaded', function() {
                             </button>
                         </div>
                     </div>
-                    <div class="d-flex flex-wrap gap-2 align-self-end w-100 w-md-auto prod-modal-link-btns">
-                        <a href="#" id="btn-cat-enviar-wpp" target="_blank" class="btn btn-sm btn-success flex-grow-1 flex-md-grow-0">
-                            <i class="fab fa-whatsapp me-1"></i>Encaminhar no WhatsApp
+                    <div class="d-grid d-md-flex gap-2 align-self-end w-100 w-md-auto prod-modal-link-btns">
+                        <a href="#" id="btn-cat-enviar-wpp" target="_blank" class="btn btn-sm btn-success">
+                            <i class="fab fa-whatsapp me-1"></i>WhatsApp
                         </a>
-                        <a href="#" id="btn-cat-abrir-publico" target="_blank" class="btn btn-sm btn-outline-secondary flex-grow-1 flex-md-grow-0">
+                        <a href="#" id="btn-cat-abrir-publico" target="_blank" class="btn btn-sm btn-outline-secondary">
                             <i class="fas fa-external-link-alt me-1"></i>Visualizar
                         </a>
                     </div>
@@ -1052,34 +1056,62 @@ document.addEventListener('DOMContentLoaded', function() {
 
     .prod-mobile-actions {
         display: flex;
-        flex-wrap: wrap;
-        gap: 0.4rem;
-        padding-top: 0.55rem;
+        flex-direction: column;
+        gap: 0.45rem;
+        padding-top: 0.6rem;
         border-top: 1px solid #f1f5f9;
     }
 
+    .prod-mobile-actions-primary {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 0.45rem;
+    }
+
+    .prod-mobile-actions-secondary {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 0.4rem;
+    }
+
     .prod-mobile-btn-main {
-        flex: 1 1 135px;
         font-weight: 600;
-        border-radius: 9px;
-        padding: 0.45rem 0.65rem;
+        border-radius: 10px;
+        padding: 0.52rem 0.75rem;
     }
 
     .prod-mobile-btn-share {
-        flex: 0 1 auto;
         font-weight: 600;
-        border-radius: 9px;
-        padding: 0.45rem 0.7rem;
+        border-radius: 10px;
+        padding: 0.52rem 0.85rem;
+        white-space: nowrap;
     }
 
-    .prod-mobile-btn-icon {
-        width: 36px;
-        height: 36px;
-        padding: 0;
+    .prod-mobile-btn-sec {
+        font-weight: 600;
+        font-size: 0.76rem;
         border-radius: 9px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
+        padding: 0.42rem 0.4rem;
+        white-space: nowrap;
+    }
+
+    @media (max-width: 767.98px) {
+        .prod-modal-link-btns {
+            grid-template-columns: 1fr 1fr;
+        }
+        #modalModelosCatalogo .cat-admin-card .btn-cat-toggle {
+            font-size: 0.72rem;
+            padding: 0.35rem 0.4rem;
+            white-space: nowrap;
+        }
+        #modalModelosCatalogo .cat-admin-card .btn-cat-excluir {
+            padding: 0.35rem 0.5rem;
+        }
+        #addRowModal .form-control,
+        #editProductModal .form-control,
+        #modalModelosCatalogo .form-control {
+            font-size: 16px;
+        }
     }
 
     /* Cards do Modal de Modelos */

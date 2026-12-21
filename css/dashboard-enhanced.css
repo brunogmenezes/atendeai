@@ -670,8 +670,23 @@
 }
 
 @media (max-width: 768px) {
+    .exec-header {
+        margin-bottom: 1rem;
+        padding-bottom: 0.8rem;
+        gap: 0.75rem;
+    }
+
     .exec-header-title {
-        font-size: 1.3rem;
+        font-size: 1.25rem;
+    }
+
+    .exec-header-subtitle {
+        font-size: 0.8rem;
+    }
+
+    .dash-section-label {
+        margin: 1.05rem 0 0.65rem;
+        font-size: 0.68rem;
     }
 
     .meta-summary-grid {
@@ -685,6 +700,57 @@
 
     .cashflow-year-pills {
         justify-content: flex-start;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .exec-dashboard .kpi-card .card-body {
+        padding: 0.8rem 0.85rem !important;
+    }
+
+    .exec-dashboard .kpi-top {
+        gap: 0.4rem;
+        margin-bottom: 0.45rem;
+    }
+
+    .exec-dashboard .kpi-label {
+        font-size: 0.66rem;
+        letter-spacing: 0.03em;
+    }
+
+    .exec-dashboard .kpi-icon-badge {
+        width: 30px;
+        height: 30px;
+        border-radius: 8px;
+        font-size: 0.8rem;
+    }
+
+    .exec-dashboard .kpi-value {
+        font-size: 1.08rem;
+        margin-bottom: 0.3rem;
+        word-break: break-word;
+    }
+
+    .exec-dashboard .kpi-value small {
+        font-size: 0.72rem;
+    }
+
+    .exec-dashboard .kpi-meta {
+        font-size: 0.7rem;
+        line-height: 1.3;
+    }
+
+    .exec-dashboard .kpi-pill {
+        font-size: 0.66rem;
+        padding: 0.12rem 0.42rem;
+    }
+
+    .exec-dashboard .chart-card .card-header {
+        padding: 0.85rem 0.9rem !important;
+    }
+
+    .exec-dashboard .card-footer {
+        padding: 0.8rem 0.85rem !important;
     }
 }
 
@@ -714,12 +780,12 @@
         border: 0;
     }
 
-    .card-body {
-        padding: 1rem 0.75rem !important;
+    .card-body:not(.p-0) {
+        padding: 0.9rem 0.85rem !important;
     }
 
     .card-header {
-        padding: 0.9rem 1rem !important;
+        padding: 0.85rem 0.95rem !important;
     }
 
     .form-button-action {
@@ -903,7 +969,15 @@
     }
 
     .main-panel .page-inner {
-        padding-right: 15px !important;
-        padding-left: 15px !important;
+        padding-right: 12px !important;
+        padding-left: 12px !important;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .main-panel .page-inner {
+        padding-right: 10px !important;
+        padding-left: 10px !important;
+        padding-top: 12px !important;
     }
 }
