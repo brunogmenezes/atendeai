@@ -305,9 +305,11 @@
                              <?php if(temPermissao('gerenciar_mensalidade')): ?>
                                 <li class="nav-item <?php echo ($page == 'Mensalidade') ? 'active' : ''; ?>">
                                     <a href="index.php?page=Mensalidade">
-                                        <i class="fas fa-receipt"></i>
-                                        <p>Mensalidade</p>
-                                        <?php if ($statusAssinatura['situacao'] === 'BLOQUEADA'): ?>
+                                        <i class="fas fa-crown"></i>
+                                        <p>Minha Assinatura</p>
+                                        <?php if ($statusAssinatura['situacao'] === 'CHAVE_INVALIDA'): ?>
+                                            <span class="badge badge-danger">Chave</span>
+                                        <?php elseif ($statusAssinatura['situacao'] === 'BLOQUEADA'): ?>
                                             <span class="badge badge-danger">Suspensa</span>
                                         <?php elseif ($statusAssinatura['situacao'] === 'TOLERANCIA'): ?>
                                             <span class="badge badge-warning">Atraso</span>
@@ -409,29 +411,37 @@
                                 $vencFmt = date('d/m/Y', strtotime($statusAssinatura['proximo_vencimento']));
                                 if ($statusAssinatura['situacao'] === 'TOLERANCIA') {
                                     $alertClass = 'alert-danger';
-                                    $alertMsg   = '<strong>Mensalidade em atraso:</strong> venceu em ' . $vencFmt . '. Regularize em até <strong>' . (int)$statusAssinatura['dias_ate_bloqueio'] . ' dia(s)</strong> para evitar a suspensão do sistema.';
+                                    $alertMsg   = !empty($statusAssinatura['mensagem'])
+                                        ? '<strong>Assinatura em atraso:</strong> ' . htmlspecialchars($statusAssinatura['mensagem'])
+                                        : '<strong>Assinatura em atraso:</strong> venceu em ' . $vencFmt . '. Regularize em até <strong>' . (int)$statusAssinatura['dias_ate_bloqueio'] . ' dia(s)</strong> para evitar a suspensão do sistema.';
                                 } else {
                                     $alertClass = 'alert-warning';
-                                    $alertMsg   = '<strong>Lembrete de mensalidade:</strong> sua assinatura vence em <strong>' . $vencFmt . '</strong>.';
+                                    $alertMsg   = '<strong>Lembrete de assinatura:</strong> sua mensalidade vence em <strong>' . $vencFmt . '</strong>.';
                                 }
                                 echo '<div class="alert ' . $alertClass . ' d-flex flex-wrap align-items-center justify-content-between gap-2 shadow-sm mb-3" role="alert">';
                                 echo '<div><i class="fas fa-exclamation-circle me-2"></i>' . $alertMsg . '</div>';
                                 if (temPermissao('gerenciar_mensalidade')) {
-                                    echo '<a href="index.php?page=Mensalidade" class="btn btn-sm btn-dark fw-semibold"><i class="fas fa-qrcode me-1"></i>Pagar via Pix</a>';
+                                    echo '<a href="index.php?page=Mensalidade" class="btn btn-sm btn-dark fw-semibold"><i class="fas fa-qrcode me-1"></i>Minha Assinatura</a>';
                                 }
                                 echo '</div>';
                             }
 
-                            // Bloqueio automático após término da tolerância: libera apenas a tela de Mensalidade
+                            // Bloqueio automático após término da tolerância ou chave revogada: libera apenas Minha Assinatura
                             if ($statusAssinatura['bloqueado'] && $active_page !== 'Mensalidade') {
                                 if (temPermissao('gerenciar_mensalidade')) {
                                     $active_page = 'Mensalidade';
                                     $page = 'Mensalidade';
                                 } else {
+                                    $tituloBloq = ($statusAssinatura['situacao'] === 'CHAVE_INVALIDA')
+                                        ? 'Licença Inválida ou Revogada'
+                                        : 'Assinatura Temporariamente Suspensa';
+                                    $msgBloq = !empty($statusAssinatura['mensagem'])
+                                        ? htmlspecialchars($statusAssinatura['mensagem']) . ' Solicite ao Administrador para regularizar na área Minha Assinatura.'
+                                        : 'O acesso ao sistema foi pausado por pendência na assinatura. Solicite ao Administrador da empresa para regularizar na área Minha Assinatura.';
                                     echo '<div class="card border-danger shadow-sm mt-4"><div class="card-body text-center py-5">';
                                     echo '<i class="fas fa-lock fa-3x text-danger mb-3"></i>';
-                                    echo '<h4 class="fw-bold text-danger">Assinatura Temporariamente Suspensa</h4>';
-                                    echo '<p class="text-muted mb-0">O acesso ao sistema foi pausado por pendência na mensalidade. Solicite ao Administrador da empresa para regularizar o pagamento na área de Mensalidades.</p>';
+                                    echo '<h4 class="fw-bold text-danger">' . $tituloBloq . '</h4>';
+                                    echo '<p class="text-muted mb-0">' . $msgBloq . '</p>';
                                     echo '</div></div>';
                                     $active_page = '__BLOQUEADO_OPERADOR__';
                                 }
@@ -528,5 +538,12 @@
         <script src="assets/js/plugin/sweetalert/sweetalert.min.js"></script>
         <script src="assets/js/kaiadmin.min.js"></script>
         <script src="assets/js/natal.js" defer></script>
+        <?php
+            if (!empty($statusAssinatura['pm_configurado'])
+                && ($statusAssinatura['situacao'] ?? '') !== 'CHAVE_INVALIDA'
+                && file_exists(__DIR__ . '/components/suporte_chat_widget.php')) {
+                include __DIR__ . '/components/suporte_chat_widget.php';
+            }
+        ?>
     </body>
 </html>

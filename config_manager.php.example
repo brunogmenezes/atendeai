@@ -1,0 +1,13 @@
+<?php
+/**
+ * config_manager.php.example
+ *
+ * OPCIONAL: você pode configurar a chave do Portal Manager diretamente pela tela
+ * "Minha Assinatura" dentro do AtendeAí (sem precisar editar arquivos no servidor).
+ *
+ * Caso prefira configurar via arquivo (ou use o provisionamento automático do Portal Manager),
+ * copie este arquivo para config_manager.php e preencha a chave gerada no Portal Manager.
+ */
+
+define('MANAGER_API_URL', 'https://portalatendeai.netsolutions.com.br');
+define('MANAGER_API_KEY', 'COLE_AQUI_A_CHAVE_PM_LIVE');

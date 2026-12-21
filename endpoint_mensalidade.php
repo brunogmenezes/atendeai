@@ -1,8 +1,10 @@
 <?php
 /**
  * endpoint_mensalidade.php
- * API JSON interna para geração de QR Code Pix (Efí Bank), verificação de pagamento em tempo real
- * e consulta do histórico de mensalidades.
+ * API JSON interna para:
+ * - Ativação / troca / validação de Chave de Licença do Portal Manager
+ * - Geração e consulta de Pix (centralizado no Portal Manager ou local Efí Bank)
+ * - Histórico de pagamentos e sincronização em tempo real
  */
 
 header('Content-Type: application/json; charset=utf-8');
@@ -23,22 +25,107 @@ if (empty($_SESSION['loggedin']) || empty($_SESSION['user_id'])) {
 
 if (!temPermissao('gerenciar_mensalidade')) {
     http_response_code(403);
-    echo json_encode(['ok' => false, 'erro' => 'Você não tem permissão para gerenciar mensalidades.']);
+    echo json_encode(['ok' => false, 'erro' => 'Você não tem permissão para gerenciar a assinatura.']);
     exit;
 }
 
-if (!mensalidadeTabelasExistem($pdo)) {
-    http_response_code(400);
-    echo json_encode(['ok' => false, 'erro' => 'As tabelas de mensalidade ainda não foram criadas. Execute run_migration_mensalidades.php primeiro.']);
-    exit;
-}
-
-$acao = $_POST['acao'] ?? $_GET['acao'] ?? '';
+$acao     = $_POST['acao'] ?? $_GET['acao'] ?? '';
+$pmClient = criarClientePortalManager($pdo);
+$usandoPm = ($pmClient !== null && $pmClient->estaConfigurado());
 
 try {
     switch ($acao) {
+        case 'ativar_chave': {
+            $apiKey = trim((string)($_POST['api_key'] ?? ''));
+            $apiUrl = trim((string)($_POST['api_url'] ?? ''));
+            if ($apiUrl === '') {
+                $pmAtual = obterConfigPortalManager($pdo);
+                $apiUrl  = $pmAtual['api_url'] ?: PORTAL_MANAGER_DEFAULT_URL;
+            }
+            $apiUrl = rtrim($apiUrl, '/');
+
+            if ($apiKey === '') {
+                throw new RuntimeException('Informe a Chave da Assinatura gerada no Portal Manager.');
+            }
+            if (!preg_match('#^https?://[a-zA-Z0-9\.\-:_]+#', $apiUrl)) {
+                throw new RuntimeException('URL do Portal Manager inválida. Use o formato https://...');
+            }
+
+            // Valida a chave em tempo real no Portal Manager antes de salvar
+            $testClient = new PortalManagerClient($apiUrl, $apiKey, 0);
+            $validacao  = $testClient->consultarLicenca(true);
+
+            if (empty($validacao['ok']) || empty($validacao['licenca'])) {
+                $msgErro = !empty($validacao['chave_invalida'])
+                    ? 'Chave inválida ou revogada no Portal Manager. Verifique se copiou a chave completa.'
+                    : (string)($validacao['erro'] ?? 'Não foi possível validar a chave no Portal Manager.');
+                throw new RuntimeException($msgErro);
+            }
+
+            $sistemaNome = (string)($validacao['licenca']['sistema_nome'] ?? '');
+            salvarConfigPortalManager($pdo, $apiUrl, $apiKey, $sistemaNome);
+
+            // Salva o cache imediatamente para evitar segunda consulta na sequência
+            $novoClient = new PortalManagerClient($apiUrl, $apiKey, 120);
+            $status     = obterStatusAssinatura($pdo, true);
+
+            registrarLogEfi('PORTAL_MANAGER_ATIVADO', [
+                'sistema_nome' => $sistemaNome,
+                'url'          => $apiUrl,
+                'usuario_id'   => $_SESSION['user_id'],
+            ]);
+
+            echo json_encode([
+                'ok'         => true,
+                'mensagem'   => 'Chave validada e ativada com sucesso!',
+                'assinatura' => $status,
+            ]);
+            exit;
+        }
+
+        case 'sincronizar_licenca': {
+            $status = obterStatusAssinatura($pdo, true);
+            echo json_encode([
+                'ok'         => true,
+                'assinatura' => $status,
+            ]);
+            exit;
+        }
+
+        case 'remover_chave': {
+            removerConfigPortalManager($pdo);
+            registrarLogEfi('PORTAL_MANAGER_DESCONECTADO', [
+                'usuario_id' => $_SESSION['user_id'],
+            ]);
+            echo json_encode([
+                'ok'         => true,
+                'mensagem'   => 'Chave desconectada com sucesso.',
+                'assinatura' => obterStatusAssinatura($pdo, true),
+            ]);
+            exit;
+        }
+
         case 'gerar_pix': {
             $forcarNovo = !empty($_POST['forcar_novo']);
+
+            if ($usandoPm) {
+                $res = $pmClient->gerarPix($forcarNovo);
+                if (empty($res['ok']) || empty($res['cobranca'])) {
+                    throw new RuntimeException((string)($res['erro'] ?? 'Não foi possível gerar o Pix pelo Portal Manager.'));
+                }
+                echo json_encode([
+                    'ok'          => true,
+                    'reutilizado' => !empty($res['reutilizado']),
+                    'cobranca'    => formatarCobrancaJson($res['cobranca']),
+                ]);
+                exit;
+            }
+
+            // Modo local (Efí direto)
+            if (!mensalidadeTabelasExistem($pdo)) {
+                throw new RuntimeException('Vincule a chave do Portal Manager ou execute run_migration_mensalidades.php.');
+            }
+
             $assinatura = obterStatusAssinatura($pdo);
             $cfg        = obterConfigEfi();
             $valor      = (float)$assinatura['valor_mensal'];
@@ -48,7 +135,6 @@ try {
                 throw new RuntimeException('O valor da mensalidade deve ser maior que zero.');
             }
 
-            // Reaproveitar cobrança Pix ativa (ainda não expirada) para evitar duplicidade
             if (!$forcarNovo) {
                 $ativa = buscarCobrancaPendenteAtiva($pdo, $valor, $ambiente);
                 if ($ativa && !empty($ativa['pix_copia_cola'])) {
@@ -61,10 +147,8 @@ try {
                 }
             }
 
-            // Buscar dados da empresa para identificação na cobrança
-            $stmtEmp = $pdo->query("SELECT nome, cnpj FROM empresa LIMIT 1");
-            $empresa = $stmtEmp->fetch(PDO::FETCH_ASSOC) ?: [];
-
+            $stmtEmp    = $pdo->query("SELECT nome, cnpj FROM empresa LIMIT 1");
+            $empresa    = $stmtEmp->fetch(PDO::FETCH_ASSOC) ?: [];
             $referencia = calcularReferenciaMensalidade($assinatura['proximo_vencimento']);
             $nomeLoja   = trim((string)($empresa['nome'] ?? 'Cliente AtendeAí'));
             $descricao  = "Mensalidade AtendeAi ({$referencia}) - {$nomeLoja}";
@@ -124,6 +208,24 @@ try {
                 throw new RuntimeException('Identificador da cobrança (txid) não informado.');
             }
 
+            if ($usandoPm) {
+                $lista = listarHistoricoMensalidades($pdo, 50);
+                foreach ($lista as $item) {
+                    if ((string)$item['txid'] === $txid) {
+                        echo json_encode([
+                            'ok'       => true,
+                            'cobranca' => formatarCobrancaJson($item),
+                        ]);
+                        exit;
+                    }
+                }
+                throw new RuntimeException('Cobrança não encontrada no Portal Manager.');
+            }
+
+            if (!mensalidadeTabelasExistem($pdo)) {
+                throw new RuntimeException('Tabelas de mensalidade não encontradas.');
+            }
+
             expirarCobrancasVencidas($pdo);
 
             $stmt = $pdo->prepare("SELECT * FROM mensalidades_pagamentos WHERE txid = :txid LIMIT 1");
@@ -134,7 +236,6 @@ try {
                 throw new RuntimeException('Cobrança não encontrada.');
             }
 
-            // Se por algum motivo o QR Code base64 não estiver salvo mas houver loc_id, busca na Efí
             if (empty($row['qrcode_base64']) && !empty($row['loc_id']) && $row['status'] === 'PENDENTE') {
                 $efi = criarClienteEfi();
                 $qr  = $efi->obterQrCode((string)$row['loc_id']);
@@ -168,6 +269,33 @@ try {
                 throw new RuntimeException('Identificador da cobrança (txid) não informado.');
             }
 
+            if ($usandoPm) {
+                $res = $pmClient->consultarPix($txid);
+                if (empty($res['ok'])) {
+                    throw new RuntimeException((string)($res['erro'] ?? 'Erro ao consultar cobrança no Portal Manager.'));
+                }
+
+                $pago = !empty($res['pago']);
+                if ($pago) {
+                    $pmClient->limparCacheLicenca();
+                }
+
+                $cob = $res['cobranca'] ?? [];
+                echo json_encode([
+                    'ok'         => true,
+                    'pago'       => $pago,
+                    'status'     => strtoupper((string)($cob['status'] ?? ($pago ? 'PAGO' : 'PENDENTE'))),
+                    'status_efi' => strtoupper((string)($cob['status'] ?? '')),
+                    'cobranca'   => !empty($cob) ? formatarCobrancaJson($cob) : null,
+                    'assinatura' => $pago ? obterStatusAssinatura($pdo, true) : null,
+                ]);
+                exit;
+            }
+
+            if (!mensalidadeTabelasExistem($pdo)) {
+                throw new RuntimeException('Tabelas de mensalidade não encontradas.');
+            }
+
             $stmt = $pdo->prepare("SELECT * FROM mensalidades_pagamentos WHERE txid = :txid LIMIT 1");
             $stmt->execute([':txid' => $txid]);
             $local = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -176,7 +304,6 @@ try {
                 throw new RuntimeException('Cobrança não encontrada.');
             }
 
-            // Se já está pago localmente, retorna sucesso imediato sem consultar API novamente
             if (strtoupper((string)$local['status']) === 'PAGO') {
                 echo json_encode([
                     'ok'         => true,
@@ -212,7 +339,6 @@ try {
                 exit;
             }
 
-            // Se foi removida na Efí, reflete como CANCELADO
             if (in_array($consulta['status_efi'], ['REMOVIDA_PELO_USUARIO_RECEBEDOR', 'REMOVIDA_PELO_PSP'], true)) {
                 $upd = $pdo->prepare("UPDATE mensalidades_pagamentos SET status = 'CANCELADO', atualizado_em = CURRENT_TIMESTAMP WHERE txid = :txid");
                 $upd->execute([':txid' => $txid]);
@@ -263,24 +389,24 @@ try {
 
 function formatarCobrancaJson(array $row): array
 {
-    $expiraTs = !empty($row['expira_em']) ? strtotime((string)$row['expira_em']) : null;
-    $segundosRestantes = ($expiraTs !== null) ? max(0, $expiraTs - time()) : 0;
+    $expiraTs          = !empty($row['expira_em']) ? strtotime((string)$row['expira_em']) : null;
+    $segundosRestantes = ($expiraTs !== null && $expiraTs !== false) ? max(0, $expiraTs - time()) : 0;
 
     return [
-        'id'                 => (int)$row['id'],
-        'txid'               => (string)$row['txid'],
+        'id'                 => (int)($row['id'] ?? 0),
+        'txid'               => (string)($row['txid'] ?? ''),
         'e2eid'              => $row['e2eid'] ?? null,
-        'referencia'         => (string)$row['referencia'],
-        'valor'              => (float)$row['valor'],
-        'valor_formatado'    => 'R$ ' . number_format((float)$row['valor'], 2, ',', '.'),
-        'status'             => (string)$row['status'],
-        'ambiente'           => (string)$row['ambiente'],
+        'referencia'         => (string)($row['referencia'] ?? '-'),
+        'valor'              => (float)($row['valor'] ?? 0),
+        'valor_formatado'    => 'R$ ' . number_format((float)($row['valor'] ?? 0), 2, ',', '.'),
+        'status'             => strtoupper((string)($row['status'] ?? 'PENDENTE')),
+        'ambiente'           => (string)($row['ambiente'] ?? 'producao'),
         'pix_copia_cola'     => (string)($row['pix_copia_cola'] ?? ''),
         'qrcode_base64'      => (string)($row['qrcode_base64'] ?? ''),
         'link_visualizacao'  => (string)($row['link_visualizacao'] ?? ''),
         'expira_em'          => $row['expira_em'] ?? null,
         'segundos_restantes' => $segundosRestantes,
-        'criado_em'          => $row['criado_em'] ? date('d/m/Y H:i', strtotime((string)$row['criado_em'])) : '-',
-        'pago_em'            => $row['pago_em'] ? date('d/m/Y H:i', strtotime((string)$row['pago_em'])) : '-',
+        'criado_em'          => !empty($row['criado_em']) ? date('d/m/Y H:i', strtotime((string)$row['criado_em'])) : '-',
+        'pago_em'            => !empty($row['pago_em']) ? date('d/m/Y H:i', strtotime((string)$row['pago_em'])) : '-',
     ];
 }

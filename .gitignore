@@ -1,5 +1,6 @@
 config.php
 config_efi.php
+config_manager.php
 certs/*.p12
 certs/*.pem
 certs/*.crt
