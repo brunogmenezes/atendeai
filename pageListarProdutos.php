@@ -2,18 +2,30 @@
 include("config.php");
 include("funcoes.php");
 require_once 'auth.php';
+require_once 'catalogo_helper.php';
 verificarSessao();
 
 $filtro = $_GET['filtro'] ?? '';
 $valor = $_GET['valor'] ?? '';
-$pagina = $_GET['pagina'] ?? 1;
+$pagina = max(1, (int)($_GET['pagina'] ?? 1));
 $limite = 10;
 $offset = ($pagina - 1) * $limite;
 
 // Buscar produtos com paginação
 $produtos = buscarProdutos($filtro, $valor, $limite, $offset);
 $totalProdutos = contarProdutos($filtro, $valor);
-$totalPaginas = ceil($totalProdutos / $limite);
+$totalPaginas = max(1, (int)ceil($totalProdutos / $limite));
+
+$urlBaseCatalogo = obterUrlBaseCatalogo();
+$linkCatalogoGeral = $urlBaseCatalogo . '/catalogo.php';
+$contagemModelos = [];
+try {
+    if (!empty($produtos)) {
+        $contagemModelos = contarModelosPorProdutos($pdo, array_column($produtos, 'id'));
+    }
+} catch (Throwable $e) {
+    $contagemModelos = [];
+}
 ?>
 
 <div class="page-header">
@@ -43,11 +55,17 @@ $totalPaginas = ceil($totalProdutos / $limite);
     <div class="col-md-12">
         <div class="card card-round">
             <div class="card-header">
-                <div class="card-head-row card-tools-still-right">
+                <div class="card-head-row card-tools-still-right flex-wrap gap-2">
                     <div class="card-title">Catálogo de Produtos</div>
-                    <div class="card-tools">
-                        <button class="btn btn-primary btn-round" data-bs-toggle="modal" data-bs-target="#addRowModal">
-                            <i class="fa fa-plus"></i> Novo Produto
+                    <div class="card-tools d-flex flex-wrap align-items-center gap-2">
+                        <a href="<?= htmlspecialchars($linkCatalogoGeral) ?>" target="_blank" class="btn btn-outline-success btn-round btn-sm" title="Abrir catálogo público completo">
+                            <i class="fas fa-external-link-alt me-1"></i> Ver Catálogo
+                        </a>
+                        <button type="button" class="btn btn-success btn-round btn-sm btn-copiar-link-catalogo" data-link="<?= htmlspecialchars($linkCatalogoGeral) ?>" title="Copiar link do catálogo completo para enviar no WhatsApp">
+                            <i class="fab fa-whatsapp me-1"></i> Link do Catálogo
+                        </button>
+                        <button class="btn btn-primary btn-round btn-sm" data-bs-toggle="modal" data-bs-target="#addRowModal">
+                            <i class="fa fa-plus me-1"></i> Novo Produto
                         </button>
                     </div>
                 </div>
@@ -80,8 +98,18 @@ $totalPaginas = ceil($totalProdutos / $limite);
                                                     </div>
                                                 <?php endif; ?>
                                                 <div>
-                                                    <span class="fw-bold"><?= $produto['nome']; ?></span>
-                                                    <div class="small text-muted"><?= substr($produto['descricao'], 0, 30); ?><?= strlen($produto['descricao']) > 30 ? '...' : '' ?></div>
+                                                    <span class="fw-bold"><?= htmlspecialchars($produto['nome']); ?></span>
+                                                    <?php
+                                                        $infoMod = $contagemModelos[(int)$produto['id']] ?? ['total' => 0, 'disponiveis' => 0];
+                                                    ?>
+                                                    <span id="badge-modelos-<?= (int)$produto['id'] ?>" class="ms-1">
+                                                        <?php if ($infoMod['total'] > 0): ?>
+                                                            <span class="badge <?= $infoMod['disponiveis'] > 0 ? 'bg-success' : 'bg-secondary' ?>" style="font-size:0.7rem;">
+                                                                <i class="fas fa-images me-1"></i><?= $infoMod['disponiveis'] ?> <?= $infoMod['disponiveis'] === 1 ? 'modelo' : 'modelos' ?>
+                                                            </span>
+                                                        <?php endif; ?>
+                                                    </span>
+                                                    <div class="small text-muted"><?= htmlspecialchars(substr((string)$produto['descricao'], 0, 30)); ?><?= strlen((string)$produto['descricao']) > 30 ? '...' : '' ?></div>
                                                 </div>
                                             </div>
                                         </td>
@@ -102,6 +130,18 @@ $totalPaginas = ceil($totalProdutos / $limite);
                                         <td class="text-end fw-bold text-primary">R$ <?= number_format($produto['preco_venda'], 2, ',', '.'); ?></td>
                                         <td class="text-center">
                                             <div class="form-button-action">
+                                                <button type="button" class="btn btn-link btn-success open-modelos-modal"
+                                                    data-id="<?= (int)$produto['id']; ?>"
+                                                    data-nome="<?= htmlspecialchars($produto['nome']); ?>"
+                                                    title="Modelos do Catálogo (Fotos / Esgotados)">
+                                                    <i class="fas fa-images"></i>
+                                                </button>
+                                                <button type="button" class="btn btn-link text-success btn-copiar-link-produto"
+                                                    data-link="<?= htmlspecialchars($urlBaseCatalogo . '/catalogo.php?p=' . (int)$produto['id']) ?>"
+                                                    data-nome="<?= htmlspecialchars($produto['nome']); ?>"
+                                                    title="Copiar link público deste produto para WhatsApp">
+                                                    <i class="fas fa-share-alt"></i>
+                                                </button>
                                                 <button type="button" class="btn btn-link btn-info open-verFoto-modal" data-imagem="<?= $produto['imagem']; ?>" data-bs-toggle="modal" data-bs-target="#verFotoProductModal" title="Ver Foto">
                                                     <i class="fa fa-camera"></i>
                                                 </button>
@@ -476,5 +516,441 @@ document.addEventListener('DOMContentLoaded', function() {
                 });
         });
     });
+});
+</script>
+
+<!-- Modal Gerenciar Modelos do Catálogo (Fotos / Disponibilidade / Link WhatsApp) -->
+<div class="modal fade" id="modalModelosCatalogo" tabindex="-1" aria-labelledby="modalModelosCatalogoLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header bg-dark text-white">
+                <div>
+                    <h5 class="modal-title fw-bold mb-0" id="modalModelosCatalogoLabel">
+                        <i class="fas fa-images me-2 text-success"></i>Modelos do Catálogo: <span id="cat-produto-nome"></span>
+                    </h5>
+                    <small class="text-white-50" id="cat-produto-resumo">Carregando...</small>
+                </div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <div class="modal-body">
+                <!-- Barra de Link Público -->
+                <div class="p-3 mb-3 rounded-3 border bg-light d-flex flex-wrap align-items-center justify-content-between gap-2">
+                    <div class="flex-grow-1" style="min-width: 220px;">
+                        <div class="small fw-bold text-uppercase text-muted mb-1">
+                            <i class="fas fa-link me-1 text-primary"></i>Link Público deste Produto (para enviar no WhatsApp)
+                        </div>
+                        <div class="input-group input-group-sm">
+                            <input type="text" id="cat-link-publico" class="form-control bg-white fw-semibold" readonly>
+                            <button type="button" id="btn-cat-copiar-link" class="btn btn-primary">
+                                <i class="fas fa-copy me-1"></i>Copiar
+                            </button>
+                        </div>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2 align-self-end">
+                        <a href="#" id="btn-cat-enviar-wpp" target="_blank" class="btn btn-sm btn-success">
+                            <i class="fab fa-whatsapp me-1"></i>Encaminhar no WhatsApp
+                        </a>
+                        <a href="#" id="btn-cat-abrir-publico" target="_blank" class="btn btn-sm btn-outline-secondary">
+                            <i class="fas fa-external-link-alt me-1"></i>Visualizar
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Formulário de Upload Múltiplo -->
+                <form id="formUploadModelos" class="p-3 mb-4 rounded-3 border" style="border-style: dashed !important; background: #f8fafc;">
+                    <input type="hidden" name="action" value="upload">
+                    <input type="hidden" name="produto_id" id="cat-upload-produto-id">
+                    <div class="row g-2 align-items-end">
+                        <div class="col-md-6">
+                            <label for="cat-input-imagens" class="form-label small fw-bold mb-1">
+                                <i class="fas fa-cloud-upload-alt me-1 text-primary"></i>Adicionar fotos dos modelos disponíveis (pode selecionar várias de uma vez)
+                            </label>
+                            <input type="file" id="cat-input-imagens" name="imagens[]" class="form-control form-control-sm" accept="image/*" multiple required>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="cat-input-titulo" class="form-label small fw-bold mb-1">Nome / Cor (opcional)</label>
+                            <input type="text" id="cat-input-titulo" name="titulo" class="form-control form-control-sm" placeholder="Ex: Dourado fundo preto">
+                        </div>
+                        <div class="col-md-2 d-grid">
+                            <button type="submit" id="btn-cat-enviar-fotos" class="btn btn-primary btn-sm fw-semibold">
+                                <i class="fas fa-plus me-1"></i>Enviar Fotos
+                            </button>
+                        </div>
+                    </div>
+                </form>
+
+                <!-- Grade de Modelos -->
+                <div id="cat-modelos-grid" class="row g-3">
+                    <!-- Preenchido via JS -->
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light btn-round" data-bs-dismiss="modal">Fechar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .cat-admin-card {
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        overflow: hidden;
+        background: #ffffff;
+        transition: box-shadow 0.2s ease, opacity 0.2s ease;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+    }
+    .cat-admin-card:hover {
+        box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+    }
+    .cat-admin-card.is-esgotado .cat-admin-thumb {
+        filter: grayscale(80%);
+        opacity: 0.55;
+    }
+    .cat-admin-thumb-wrap {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 1 / 1;
+        background: #f1f5f9;
+        overflow: hidden;
+    }
+    .cat-admin-thumb {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+    .cat-admin-status {
+        position: absolute;
+        top: 8px;
+        left: 8px;
+        font-size: 0.7rem;
+        font-weight: 700;
+        padding: 3px 8px;
+        border-radius: 999px;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+    }
+    .cat-admin-code {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        background: rgba(15, 23, 42, 0.72);
+        color: #ffffff;
+        font-size: 0.7rem;
+        font-weight: 600;
+        padding: 2px 7px;
+        border-radius: 999px;
+    }
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const ENDPOINT = 'endpoint_catalogo_modelos.php';
+    const modalEl = document.getElementById('modalModelosCatalogo');
+    const nomeEl = document.getElementById('cat-produto-nome');
+    const resumoEl = document.getElementById('cat-produto-resumo');
+    const linkInput = document.getElementById('cat-link-publico');
+    const btnCopiarModal = document.getElementById('btn-cat-copiar-link');
+    const btnEnviarWpp = document.getElementById('btn-cat-enviar-wpp');
+    const btnAbrirPublico = document.getElementById('btn-cat-abrir-publico');
+    const uploadProdutoId = document.getElementById('cat-upload-produto-id');
+    const formUpload = document.getElementById('formUploadModelos');
+    const inputImagens = document.getElementById('cat-input-imagens');
+    const inputTitulo = document.getElementById('cat-input-titulo');
+    const btnEnviarFotos = document.getElementById('btn-cat-enviar-fotos');
+    const gridEl = document.getElementById('cat-modelos-grid');
+
+    function copiarTexto(texto, tituloSucesso) {
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(texto).then(() => {
+                notificarSucesso(tituloSucesso || 'Link copiado!');
+            }).catch(() => fallbackCopiar(texto, tituloSucesso));
+        } else {
+            fallbackCopiar(texto, tituloSucesso);
+        }
+    }
+
+    function fallbackCopiar(texto, tituloSucesso) {
+        const tmp = document.createElement('textarea');
+        tmp.value = texto;
+        tmp.style.position = 'fixed';
+        tmp.style.opacity = '0';
+        document.body.appendChild(tmp);
+        tmp.select();
+        try {
+            document.execCommand('copy');
+            notificarSucesso(tituloSucesso || 'Link copiado!');
+        } catch (e) {
+            swal('Link', texto, 'info');
+        }
+        document.body.removeChild(tmp);
+    }
+
+    function notificarSucesso(msg) {
+        if (window.$ && $.notify) {
+            $.notify({ icon: 'fas fa-check-circle', message: msg }, { type: 'success', delay: 2200, placement: { from: 'top', align: 'right' } });
+        } else {
+            swal('Pronto!', msg, 'success');
+        }
+    }
+
+    function notificarErro(msg) {
+        swal('Atenção', msg || 'Não foi possível concluir a operação.', 'error');
+    }
+
+    function escapeHtml(str) {
+        return String(str || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function atualizarBadgeLinha(produtoId, total, disponiveis) {
+        const badgeWrap = document.getElementById('badge-modelos-' + produtoId);
+        if (!badgeWrap) return;
+        if (total > 0) {
+            const cls = disponiveis > 0 ? 'bg-success' : 'bg-secondary';
+            const label = disponiveis === 1 ? 'modelo' : 'modelos';
+            badgeWrap.innerHTML = `<span class="badge ${cls}" style="font-size:0.7rem;"><i class="fas fa-images me-1"></i>${disponiveis} ${label}</span>`;
+        } else {
+            badgeWrap.innerHTML = '';
+        }
+    }
+
+    function renderizarModelos(payload) {
+        const produto = payload.produto;
+        const modelos = payload.modelos || [];
+        const total = Number(payload.total || 0);
+        const disponiveis = Number(payload.disponiveis || 0);
+
+        nomeEl.textContent = produto.nome;
+        resumoEl.textContent = `R$ ${Number(produto.preco_venda || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} • ${disponiveis} disponíveis de ${total} cadastrados`;
+        linkInput.value = produto.link_publico;
+        btnAbrirPublico.href = produto.link_publico;
+
+        const textoWpp = `Olá! Veja os modelos de ${produto.nome} disponíveis agora:\n${produto.link_publico}`;
+        btnEnviarWpp.href = 'https://wa.me/?text=' + encodeURIComponent(textoWpp);
+
+        atualizarBadgeLinha(produto.id, total, disponiveis);
+
+        if (modelos.length === 0) {
+            gridEl.innerHTML = `
+                <div class="col-12">
+                    <div class="text-center py-5 text-muted border rounded-3 bg-light">
+                        <i class="fas fa-images fa-3x mb-3 opacity-50"></i>
+                        <h6 class="fw-bold mb-1">Nenhum modelo cadastrado ainda</h6>
+                        <p class="small mb-0">Selecione uma ou mais fotos acima para montar o catálogo deste produto.</p>
+                    </div>
+                </div>
+            `;
+            return;
+        }
+
+        gridEl.innerHTML = modelos.map(m => {
+            const esgotadoClass = m.disponivel ? '' : ' is-esgotado';
+            const statusBadge = m.disponivel
+                ? '<span class="cat-admin-status bg-success text-white">Disponível</span>'
+                : '<span class="cat-admin-status bg-danger text-white">Esgotado</span>';
+            const toggleBtnClass = m.disponivel ? 'btn-outline-warning' : 'btn-success';
+            const toggleBtnText = m.disponivel
+                ? '<i class="fas fa-ban me-1"></i>Esgotado'
+                : '<i class="fas fa-check me-1"></i>Reativar';
+
+            return `
+                <div class="col-6 col-md-4 col-lg-3">
+                    <div class="cat-admin-card${esgotadoClass}">
+                        <div class="cat-admin-thumb-wrap">
+                            <img src="${escapeHtml(m.url_imagem)}" alt="${escapeHtml(m.titulo_exibicao)}" class="cat-admin-thumb" loading="lazy">
+                            ${statusBadge}
+                            <span class="cat-admin-code">#${m.id}</span>
+                        </div>
+                        <div class="p-2 d-flex flex-column gap-2 flex-grow-1 justify-content-between">
+                            <input type="text"
+                                class="form-control form-control-sm cat-input-renomear"
+                                data-id="${m.id}"
+                                value="${escapeHtml(m.titulo || '')}"
+                                placeholder="Modelo #${m.id} (opcional)"
+                                title="Edite o nome e pressione Enter ou clique fora para salvar">
+                            <div class="d-flex gap-1">
+                                <button type="button" class="btn btn-sm ${toggleBtnClass} flex-grow-1 btn-cat-toggle" data-id="${m.id}">
+                                    ${toggleBtnText}
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-danger btn-cat-excluir" data-id="${m.id}" title="Excluir foto">
+                                    <i class="fas fa-trash-alt"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function carregarModelos(produtoId) {
+        gridEl.innerHTML = '<div class="col-12 text-center py-4 text-muted"><i class="fas fa-spinner fa-spin me-2"></i>Carregando modelos...</div>';
+        fetch(`${ENDPOINT}?action=listar&produto_id=${encodeURIComponent(produtoId)}`)
+            .then(r => r.json())
+            .then(data => {
+                if (!data.success) {
+                    notificarErro(data.message);
+                    return;
+                }
+                renderizarModelos(data);
+            })
+            .catch(() => notificarErro('Erro ao carregar os modelos do produto.'));
+    }
+
+    // Botão copiar link do catálogo completo
+    document.querySelectorAll('.btn-copiar-link-catalogo').forEach(btn => {
+        btn.addEventListener('click', function () {
+            copiarTexto(this.dataset.link, 'Link do catálogo completo copiado! Cole no WhatsApp.');
+        });
+    });
+
+    // Botão copiar link rápido de um produto na tabela
+    document.querySelectorAll('.btn-copiar-link-produto').forEach(btn => {
+        btn.addEventListener('click', function () {
+            const nome = this.dataset.nome || 'produto';
+            copiarTexto(this.dataset.link, `Link de "${nome}" copiado! Cole no WhatsApp.`);
+        });
+    });
+
+    // Abrir modal de modelos
+    document.querySelectorAll('.open-modelos-modal').forEach(btn => {
+        btn.addEventListener('click', function () {
+            const id = this.dataset.id;
+            const nome = this.dataset.nome || '';
+            uploadProdutoId.value = id;
+            nomeEl.textContent = nome;
+            inputImagens.value = '';
+            inputTitulo.value = '';
+            carregarModelos(id);
+            if (window.bootstrap && bootstrap.Modal) {
+                bootstrap.Modal.getOrCreateInstance(modalEl).show();
+            } else {
+                $('#modalModelosCatalogo').modal('show');
+            }
+        });
+    });
+
+    // Copiar link dentro do modal
+    if (btnCopiarModal) {
+        btnCopiarModal.addEventListener('click', function () {
+            copiarTexto(linkInput.value, 'Link do produto copiado!');
+        });
+    }
+
+    // Upload múltiplo
+    if (formUpload) {
+        formUpload.addEventListener('submit', function (e) {
+            e.preventDefault();
+            if (!inputImagens.files || inputImagens.files.length === 0) {
+                notificarErro('Selecione pelo menos uma imagem.');
+                return;
+            }
+
+            const formData = new FormData(formUpload);
+            const originalHtml = btnEnviarFotos.innerHTML;
+            btnEnviarFotos.disabled = true;
+            btnEnviarFotos.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Enviando...';
+
+            fetch(ENDPOINT, { method: 'POST', body: formData })
+                .then(r => r.json())
+                .then(data => {
+                    if (!data.success) {
+                        notificarErro(data.message);
+                        return;
+                    }
+                    inputImagens.value = '';
+                    inputTitulo.value = '';
+                    renderizarModelos(data);
+                    notificarSucesso(data.message || 'Fotos adicionadas!');
+                })
+                .catch(() => notificarErro('Falha ao enviar fotos.'))
+                .finally(() => {
+                    btnEnviarFotos.disabled = false;
+                    btnEnviarFotos.innerHTML = originalHtml;
+                });
+        });
+    }
+
+    // Delegação de eventos na grade (Toggle Esgotado, Excluir, Renomear)
+    if (gridEl) {
+        gridEl.addEventListener('click', function (e) {
+            const toggleBtn = e.target.closest('.btn-cat-toggle');
+            if (toggleBtn) {
+                const id = toggleBtn.dataset.id;
+                toggleBtn.disabled = true;
+                const fd = new FormData();
+                fd.append('action', 'toggle');
+                fd.append('id', id);
+                fetch(ENDPOINT, { method: 'POST', body: fd })
+                    .then(r => r.json())
+                    .then(data => {
+                        if (!data.success) {
+                            notificarErro(data.message);
+                            toggleBtn.disabled = false;
+                            return;
+                        }
+                        renderizarModelos(data);
+                        notificarSucesso(data.message);
+                    })
+                    .catch(() => {
+                        toggleBtn.disabled = false;
+                        notificarErro('Erro ao atualizar disponibilidade.');
+                    });
+                return;
+            }
+
+            const delBtn = e.target.closest('.btn-cat-excluir');
+            if (delBtn) {
+                const id = delBtn.dataset.id;
+                if (!confirm('Remover esta foto do catálogo?')) return;
+                delBtn.disabled = true;
+                const fd = new FormData();
+                fd.append('action', 'excluir');
+                fd.append('id', id);
+                fetch(ENDPOINT, { method: 'POST', body: fd })
+                    .then(r => r.json())
+                    .then(data => {
+                        if (!data.success) {
+                            notificarErro(data.message);
+                            delBtn.disabled = false;
+                            return;
+                        }
+                        renderizarModelos(data);
+                        notificarSucesso(data.message);
+                    })
+                    .catch(() => {
+                        delBtn.disabled = false;
+                        notificarErro('Erro ao excluir modelo.');
+                    });
+            }
+        });
+
+        gridEl.addEventListener('change', function (e) {
+            const input = e.target.closest('.cat-input-renomear');
+            if (!input) return;
+            const id = input.dataset.id;
+            const fd = new FormData();
+            fd.append('action', 'renomear');
+            fd.append('id', id);
+            fd.append('titulo', input.value.trim());
+            fetch(ENDPOINT, { method: 'POST', body: fd })
+                .then(r => r.json())
+                .then(data => {
+                    if (data.success) {
+                        notificarSucesso('Nome salvo!');
+                    } else {
+                        notificarErro(data.message);
+                    }
+                })
+                .catch(() => notificarErro('Erro ao renomear modelo.'));
+        });
+    }
 });
 </script>

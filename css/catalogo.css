@@ -1,0 +1,778 @@
+/* ============================================
+   Catálogo Público para WhatsApp - AtendeAi
+   Mobile-first, leve, limpo e direto ao ponto
+   ============================================ */
+
+:root {
+    --cat-bg: #f8fafc;
+    --cat-surface: #ffffff;
+    --cat-text: #0f172a;
+    --cat-muted: #64748b;
+    --cat-border: #e2e8f0;
+    --cat-wpp: #16a34a;
+    --cat-wpp-hover: #15803d;
+    --cat-accent: #0f172a;
+    --cat-radius: 16px;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: 'Public Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--cat-bg);
+    color: var(--cat-text);
+    -webkit-font-smoothing: antialiased;
+    padding-bottom: 92px;
+}
+
+/* --- Header da Loja --- */
+.cat-header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--cat-border);
+}
+
+.cat-header-inner {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 0.75rem 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.cat-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    text-decoration: none;
+    color: var(--cat-text);
+    min-width: 0;
+}
+
+.cat-brand-logo {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    object-fit: contain;
+    background: #ffffff;
+    border: 1px solid var(--cat-border);
+    padding: 3px;
+    flex-shrink: 0;
+}
+
+.cat-brand-fallback {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #0f172a, #334155);
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 1.05rem;
+    flex-shrink: 0;
+}
+
+.cat-brand-name {
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.cat-brand-sub {
+    font-size: 0.74rem;
+    color: var(--cat-muted);
+    display: block;
+}
+
+.cat-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-shrink: 0;
+}
+
+.cat-pill-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.45rem 0.85rem;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-decoration: none;
+    color: #334155;
+    background: #f1f5f9;
+    border: 1px solid var(--cat-border);
+    transition: all 0.18s ease;
+    white-space: nowrap;
+}
+
+.cat-pill-link:hover {
+    background: #e2e8f0;
+    color: #0f172a;
+}
+
+/* --- Container Principal --- */
+.cat-main {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 1.15rem 1rem 2rem;
+}
+
+/* --- Banner do Produto Único (?p=ID) --- */
+.cat-product-hero {
+    background: var(--cat-surface);
+    border: 1px solid var(--cat-border);
+    border-radius: var(--cat-radius);
+    padding: 1.15rem 1.25rem;
+    margin-bottom: 1.15rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.85rem;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+}
+
+.cat-product-hero-title {
+    font-size: 1.35rem;
+    font-weight: 700;
+    margin: 0 0 0.25rem;
+    letter-spacing: -0.02em;
+}
+
+.cat-product-hero-desc {
+    font-size: 0.86rem;
+    color: var(--cat-muted);
+    margin: 0;
+    max-width: 640px;
+}
+
+.cat-product-hero-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.25rem;
+}
+
+.cat-product-hero-price {
+    font-size: 1.45rem;
+    font-weight: 800;
+    color: #0f172a;
+    font-variant-numeric: tabular-nums;
+}
+
+.cat-count-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.22rem 0.65rem;
+    border-radius: 999px;
+    background: rgba(22, 163, 74, 0.1);
+    color: #15803d;
+    font-size: 0.76rem;
+    font-weight: 600;
+}
+
+/* --- Filtros do Catálogo Completo --- */
+.cat-toolbar {
+    margin-bottom: 1.15rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.cat-search-wrap {
+    position: relative;
+}
+
+.cat-search-wrap i {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #94a3b8;
+    font-size: 0.9rem;
+}
+
+.cat-search-input {
+    width: 100%;
+    padding: 0.7rem 1rem 0.7rem 2.5rem;
+    border-radius: 12px;
+    border: 1px solid var(--cat-border);
+    background: var(--cat-surface);
+    font-size: 0.92rem;
+    color: var(--cat-text);
+    outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.cat-search-input:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.cat-filter-pills {
+    display: flex;
+    gap: 0.45rem;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+}
+
+.cat-filter-pills::-webkit-scrollbar {
+    display: none;
+}
+
+.cat-filter-chip {
+    border: 1px solid var(--cat-border);
+    background: var(--cat-surface);
+    color: #475569;
+    padding: 0.42rem 0.88rem;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+
+.cat-filter-chip:hover {
+    border-color: #cbd5e1;
+    color: #0f172a;
+}
+
+.cat-filter-chip.is-active {
+    background: #0f172a;
+    border-color: #0f172a;
+    color: #ffffff;
+}
+
+/* --- Grade de Modelos --- */
+.cat-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.85rem;
+}
+
+@media (min-width: 768px) {
+    .cat-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1.1rem;
+    }
+}
+
+@media (min-width: 1024px) {
+    .cat-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 1.15rem;
+    }
+}
+
+/* --- Card de Modelo --- */
+.cat-card {
+    background: var(--cat-surface);
+    border: 1px solid var(--cat-border);
+    border-radius: var(--cat-radius);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.cat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
+}
+
+.cat-card.is-in-bag {
+    border-color: #16a34a;
+    box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.18);
+}
+
+.cat-card-media {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    background: #f1f5f9;
+    overflow: hidden;
+    cursor: zoom-in;
+}
+
+.cat-card-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.35s ease;
+}
+
+.cat-card:hover .cat-card-img {
+    transform: scale(1.03);
+}
+
+.cat-card-code {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.72);
+    backdrop-filter: blur(4px);
+    color: #ffffff;
+    font-size: 0.7rem;
+    font-weight: 700;
+}
+
+.cat-card-zoom {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.88);
+    color: #0f172a;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75rem;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+}
+
+.cat-card-body {
+    padding: 0.75rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    flex-grow: 1;
+}
+
+.cat-card-product {
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #2563eb;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.cat-card-title {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--cat-text);
+    line-height: 1.25;
+    margin: 0;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.cat-card-price {
+    font-size: 1rem;
+    font-weight: 800;
+    color: #0f172a;
+    font-variant-numeric: tabular-nums;
+    margin-top: auto;
+    padding-top: 0.15rem;
+}
+
+.cat-card-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    margin-top: 0.4rem;
+}
+
+.btn-quero-esse {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    width: 100%;
+    padding: 0.56rem 0.75rem;
+    border-radius: 10px;
+    border: none;
+    background: var(--cat-wpp);
+    color: #ffffff;
+    font-size: 0.82rem;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background 0.18s ease, transform 0.15s ease;
+}
+
+.btn-quero-esse:hover {
+    background: var(--cat-wpp-hover);
+    color: #ffffff;
+}
+
+.btn-bag-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    width: 100%;
+    padding: 0.46rem 0.65rem;
+    border-radius: 10px;
+    border: 1px solid var(--cat-border);
+    background: #f8fafc;
+    color: #334155;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+
+.btn-bag-toggle:hover {
+    background: #eef2f7;
+    color: #0f172a;
+}
+
+.btn-bag-toggle.is-added {
+    background: #0f172a;
+    border-color: #0f172a;
+    color: #ffffff;
+}
+
+/* --- Estado Vazio --- */
+.cat-empty {
+    background: var(--cat-surface);
+    border: 1px solid var(--cat-border);
+    border-radius: var(--cat-radius);
+    padding: 3rem 1.5rem;
+    text-align: center;
+    max-width: 520px;
+    margin: 2rem auto;
+}
+
+.cat-empty i {
+    font-size: 2.5rem;
+    color: #94a3b8;
+    margin-bottom: 0.85rem;
+}
+
+.cat-empty h3 {
+    font-size: 1.1rem;
+    font-weight: 700;
+    margin: 0 0 0.4rem;
+}
+
+.cat-empty p {
+    font-size: 0.88rem;
+    color: var(--cat-muted);
+    margin: 0 0 1.25rem;
+}
+
+/* --- Barra Flutuante da Sacola --- */
+.cat-bag-bar {
+    position: fixed;
+    left: 50%;
+    bottom: 16px;
+    transform: translate(-50%, 120px);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 80;
+    width: calc(100% - 24px);
+    max-width: 540px;
+    background: #0f172a;
+    color: #ffffff;
+    border-radius: 16px;
+    padding: 0.75rem 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    box-shadow: 0 14px 36px rgba(15, 23, 42, 0.35);
+    transition: transform 0.25s ease, opacity 0.25s ease;
+}
+
+.cat-bag-bar.is-visible {
+    transform: translate(-50%, 0);
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.cat-bag-bar-info {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    cursor: pointer;
+    flex-grow: 1;
+}
+
+.cat-bag-count-circle {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: #16a34a;
+    color: #ffffff;
+    font-weight: 800;
+    font-size: 0.9rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.cat-bag-bar-title {
+    font-size: 0.85rem;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.cat-bag-bar-sub {
+    font-size: 0.75rem;
+    color: #cbd5e1;
+}
+
+.cat-bag-bar-btn {
+    border: none;
+    border-radius: 10px;
+    background: #16a34a;
+    color: #ffffff;
+    padding: 0.55rem 0.95rem;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.cat-bag-bar-btn:hover {
+    background: #15803d;
+}
+
+/* --- Modais (Sacola e Lightbox) --- */
+.cat-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    background: rgba(15, 23, 42, 0.72);
+    backdrop-filter: blur(4px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+}
+
+.cat-overlay.is-open {
+    display: flex;
+}
+
+/* Lightbox */
+.cat-lightbox {
+    background: #ffffff;
+    border-radius: 18px;
+    max-width: 560px;
+    width: 100%;
+    max-height: 92vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 25px 50px rgba(0, 0, 0, 0.35);
+}
+
+.cat-lightbox-media {
+    position: relative;
+    background: #0f172a;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    max-height: 62vh;
+    overflow: hidden;
+}
+
+.cat-lightbox-media img {
+    max-width: 100%;
+    max-height: 62vh;
+    object-fit: contain;
+    display: block;
+}
+
+.cat-lightbox-close {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 36px;
+    height: 36px;
+    border-radius: 999px;
+    border: none;
+    background: rgba(15, 23, 42, 0.7);
+    color: #ffffff;
+    font-size: 1rem;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.cat-lightbox-nav {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 38px;
+    height: 38px;
+    border-radius: 999px;
+    border: none;
+    background: rgba(255, 255, 255, 0.9);
+    color: #0f172a;
+    font-size: 0.95rem;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+.cat-lightbox-nav--prev { left: 10px; }
+.cat-lightbox-nav--next { right: 10px; }
+
+.cat-lightbox-footer {
+    padding: 1rem 1.15rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.cat-lightbox-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.cat-lightbox-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.55rem;
+}
+
+/* Drawer da Sacola */
+.cat-bag-sheet {
+    background: #ffffff;
+    border-radius: 18px;
+    max-width: 480px;
+    width: 100%;
+    max-height: 88vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 25px 50px rgba(0, 0, 0, 0.35);
+}
+
+.cat-bag-sheet-head {
+    padding: 1rem 1.15rem;
+    border-bottom: 1px solid var(--cat-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.cat-bag-sheet-list {
+    padding: 0.75rem 1.15rem;
+    overflow-y: auto;
+    flex-grow: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+}
+
+.cat-bag-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.55rem;
+    border: 1px solid var(--cat-border);
+    border-radius: 12px;
+    background: #f8fafc;
+}
+
+.cat-bag-item img {
+    width: 56px;
+    height: 56px;
+    border-radius: 9px;
+    object-fit: cover;
+    flex-shrink: 0;
+}
+
+.cat-bag-item-info {
+    flex-grow: 1;
+    min-width: 0;
+}
+
+.cat-bag-item-title {
+    font-size: 0.86rem;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.cat-bag-item-sub {
+    font-size: 0.76rem;
+    color: var(--cat-muted);
+}
+
+.cat-bag-item-remove {
+    border: none;
+    background: transparent;
+    color: #ef4444;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.cat-bag-item-remove:hover {
+    background: rgba(239, 68, 68, 0.1);
+}
+
+.cat-bag-sheet-foot {
+    padding: 1rem 1.15rem;
+    border-top: 1px solid var(--cat-border);
+    background: #f8fafc;
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+}
+
+.cat-bag-total-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.95rem;
+}
+
+@media (max-width: 576px) {
+    .cat-product-hero {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    .cat-product-hero-meta {
+        align-items: flex-start;
+    }
+    .cat-lightbox-actions {
+        grid-template-columns: 1fr;
+    }
+}
