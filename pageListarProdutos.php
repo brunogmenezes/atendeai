@@ -30,9 +30,9 @@ try {
 }
 ?>
 
-<div class="page-header">
-    <h3 class="fw-bold mb-3">Gestão de Produtos</h3>
-    <ul class="breadcrumbs mb-3">
+<div class="page-header mb-2 d-flex align-items-center justify-content-between">
+    <h3 class="fw-bold mb-0">Gestão de Produtos</h3>
+    <ul class="breadcrumbs mb-0 d-none d-md-flex">
         <li class="nav-home">
             <a href="index.php">
                 <i class="fa fa-home"></i>
@@ -56,17 +56,17 @@ try {
 <div class="row">
     <div class="col-md-12">
         <div class="card card-round">
-            <div class="card-header">
+            <div class="card-header prod-card-header">
                 <div class="card-head-row card-tools-still-right flex-wrap gap-2">
                     <div class="card-title">Catálogo de Produtos</div>
-                    <div class="card-tools d-flex flex-wrap align-items-center gap-2">
+                    <div class="card-tools prod-header-tools">
                         <a href="<?= htmlspecialchars($linkCatalogoGeral) ?>" target="_blank" class="btn btn-outline-success btn-round btn-sm" title="Abrir catálogo público completo">
-                            <i class="fas fa-external-link-alt me-1"></i> Ver Catálogo
+                            <i class="fas fa-external-link-alt me-1"></i> <span>Ver Catálogo</span>
                         </a>
                         <button type="button" class="btn btn-success btn-round btn-sm btn-copiar-link-catalogo" data-link="<?= htmlspecialchars($linkCatalogoGeral) ?>" title="Copiar link do catálogo completo para enviar no WhatsApp">
-                            <i class="fab fa-whatsapp me-1"></i> Link do Catálogo
+                            <i class="fab fa-whatsapp me-1"></i> <span>Link Catálogo</span>
                         </button>
-                        <button class="btn btn-primary btn-round btn-sm" data-bs-toggle="modal" data-bs-target="#addRowModal">
+                        <button class="btn btn-primary btn-round btn-sm prod-btn-novo" data-bs-toggle="modal" data-bs-target="#addRowModal">
                             <i class="fa fa-plus me-1"></i> Novo Produto
                         </button>
                     </div>
@@ -78,37 +78,145 @@ try {
                     <form method="GET" action="index.php" class="row g-2 align-items-center">
                         <input type="hidden" name="page" value="ListarProdutos">
                         <input type="hidden" name="pagina" value="1">
-                        <div class="col-md-6 col-lg-5">
+                        <div class="col-12 col-md-6 col-lg-5">
                             <div class="input-group">
                                 <span class="input-group-text bg-white border-end-0 text-muted">
                                     <i class="fas fa-search"></i>
                                 </span>
-                                <input type="text"
+                                <input type="search"
                                        name="valor"
                                        class="form-control border-start-0"
-                                       placeholder="Buscar produto por nome, descrição ou ID..."
+                                       placeholder="Buscar por nome, descrição ou ID..."
                                        value="<?= htmlspecialchars($valor) ?>">
+                                <button type="submit" class="btn btn-primary px-3">
+                                    Buscar
+                                </button>
                             </div>
                         </div>
-                        <div class="col-auto d-flex gap-2">
-                            <button type="submit" class="btn btn-primary btn-round btn-sm px-3">
-                                <i class="fas fa-search me-1"></i> Buscar
-                            </button>
-                            <?php if ($valor !== ''): ?>
+                        <?php if ($valor !== ''): ?>
+                            <div class="col-12 col-md d-flex flex-wrap align-items-center justify-content-between justify-content-md-end gap-2">
+                                <span class="small text-muted">
+                                    <?= $totalProdutos ?> <?= $totalProdutos === 1 ? 'resultado' : 'resultados' ?> para "<strong><?= htmlspecialchars($valor) ?></strong>"
+                                </span>
                                 <a href="index.php?page=ListarProdutos" class="btn btn-outline-secondary btn-round btn-sm px-3">
                                     <i class="fas fa-times me-1"></i> Limpar
                                 </a>
-                            <?php endif; ?>
-                        </div>
-                        <?php if ($valor !== ''): ?>
-                            <div class="col-12 col-md text-md-end small text-muted">
-                                <?= $totalProdutos ?> <?= $totalProdutos === 1 ? 'resultado encontrado' : 'resultados encontrados' ?> para "<strong><?= htmlspecialchars($valor) ?></strong>"
                             </div>
                         <?php endif; ?>
                     </form>
                 </div>
 
-                <div class="table-responsive">
+                <!-- Visualização Mobile (Cards otimizados para toque) -->
+                <div class="d-md-none p-3 prod-mobile-list">
+                    <?php if ($produtos): ?>
+                        <?php foreach ($produtos as $produto): ?>
+                            <?php
+                                $pid = (int)$produto['id'];
+                                $infoMod = $contagemModelos[$pid] ?? ['total' => 0, 'disponiveis' => 0, 'capa' => null];
+                                $qtd = (int)$produto['quantidade'];
+                                $critico = (int)$produto['quantidade_critico'];
+                                if ($qtd <= 0) {
+                                    $estoqueBadge = '<span class="badge bg-danger">Sem estoque</span>';
+                                } elseif ($qtd <= $critico) {
+                                    $estoqueBadge = '<span class="badge bg-warning text-dark">Crítico (' . $qtd . ')</span>';
+                                } else {
+                                    $estoqueBadge = '<span class="badge bg-success">' . $qtd . ' un</span>';
+                                }
+                            ?>
+                            <div class="prod-mobile-card">
+                                <div class="prod-mobile-top">
+                                    <button type="button"
+                                            class="p-0 border-0 bg-transparent flex-shrink-0 open-modelos-modal"
+                                            data-produto-thumb="<?= $pid ?>"
+                                            data-id="<?= $pid ?>"
+                                            data-nome="<?= htmlspecialchars($produto['nome']); ?>"
+                                            title="Ver ou adicionar fotos dos modelos disponíveis">
+                                        <?php if (!empty($infoMod['capa'])): ?>
+                                            <img src="<?= htmlspecialchars($infoMod['capa']) ?>" class="prod-mobile-avatar" alt="<?= htmlspecialchars($produto['nome']); ?>">
+                                        <?php else: ?>
+                                            <div class="prod-mobile-avatar prod-mobile-avatar--empty">
+                                                <i class="fas fa-images text-muted"></i>
+                                            </div>
+                                        <?php endif; ?>
+                                    </button>
+                                    <div class="prod-mobile-info">
+                                        <div class="d-flex align-items-start justify-content-between gap-2">
+                                            <div class="prod-mobile-name"><?= htmlspecialchars($produto['nome']); ?></div>
+                                            <span class="prod-mobile-id">#<?= $pid ?></span>
+                                        </div>
+                                        <div class="d-flex flex-wrap align-items-center gap-1 mt-1">
+                                            <?= $estoqueBadge ?>
+                                            <span data-produto-badge="<?= $pid ?>">
+                                                <?php if ($infoMod['total'] > 0): ?>
+                                                    <span class="badge <?= $infoMod['disponiveis'] > 0 ? 'bg-success' : 'bg-secondary' ?>" style="font-size:0.7rem;">
+                                                        <i class="fas fa-images me-1"></i><?= $infoMod['disponiveis'] ?> <?= $infoMod['disponiveis'] === 1 ? 'modelo' : 'modelos' ?>
+                                                    </span>
+                                                <?php endif; ?>
+                                            </span>
+                                        </div>
+                                        <?php if (!empty($produto['descricao'])): ?>
+                                            <div class="prod-mobile-desc"><?= htmlspecialchars($produto['descricao']); ?></div>
+                                        <?php endif; ?>
+                                    </div>
+                                </div>
+
+                                <div class="prod-mobile-prices">
+                                    <div class="prod-mobile-price-box">
+                                        <span class="prod-mobile-price-label">Venda</span>
+                                        <span class="prod-mobile-price-val text-primary">R$ <?= number_format($produto['preco_venda'], 2, ',', '.'); ?></span>
+                                    </div>
+                                    <div class="prod-mobile-price-box">
+                                        <span class="prod-mobile-price-label">Custo</span>
+                                        <span class="prod-mobile-price-val">R$ <?= number_format($produto['preco_custo'], 2, ',', '.'); ?></span>
+                                    </div>
+                                </div>
+
+                                <div class="prod-mobile-actions">
+                                    <button type="button" class="btn btn-success btn-sm prod-mobile-btn-main open-modelos-modal"
+                                        data-id="<?= $pid ?>"
+                                        data-nome="<?= htmlspecialchars($produto['nome']); ?>">
+                                        <i class="fas fa-images me-1"></i> Fotos / Modelos
+                                    </button>
+                                    <button type="button" class="btn btn-outline-success btn-sm prod-mobile-btn-share btn-copiar-link-produto"
+                                        data-link="<?= htmlspecialchars($urlBaseCatalogo . '/catalogo.php?p=' . $pid) ?>"
+                                        data-nome="<?= htmlspecialchars($produto['nome']); ?>"
+                                        title="Copiar link para WhatsApp">
+                                        <i class="fas fa-share-alt me-1"></i> Link
+                                    </button>
+                                    <button type="button" class="btn btn-outline-primary btn-sm prod-mobile-btn-icon open-edit-modal"
+                                        data-id="<?= $pid ?>"
+                                        data-nome="<?= htmlspecialchars($produto['nome']); ?>"
+                                        data-descricao="<?= htmlspecialchars((string)$produto['descricao']); ?>"
+                                        data-preco_custo="<?= $produto['preco_custo']; ?>"
+                                        data-preco_venda="<?= $produto['preco_venda']; ?>"
+                                        data-quantidade="<?= $produto['quantidade']; ?>"
+                                        data-quantidade_critico="<?= $produto['quantidade_critico']; ?>"
+                                        data-bs-toggle="modal" data-bs-target="#editProductModal" title="Editar">
+                                        <i class="fa fa-edit"></i>
+                                    </button>
+                                    <button type="button" class="btn btn-outline-warning btn-sm prod-mobile-btn-icon open-history-modal"
+                                        data-id="<?= $pid ?>"
+                                        data-nome="<?= htmlspecialchars($produto['nome']); ?>" title="Histórico de Custos">
+                                        <i class="fa fa-history"></i>
+                                    </button>
+                                    <button type="button" class="btn btn-outline-danger btn-sm prod-mobile-btn-icon open-delete-modal"
+                                        data-id="<?= $pid ?>"
+                                        data-bs-toggle="modal" data-bs-target="#confirmDeleteModal" title="Excluir">
+                                        <i class="fa fa-trash-alt"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                    <?php else: ?>
+                        <div class="text-center py-5 text-muted">
+                            <i class="fas fa-box-open fa-2x mb-2 opacity-50 d-block"></i>
+                            Nenhum produto encontrado.
+                        </div>
+                    <?php endif; ?>
+                </div>
+
+                <!-- Visualização Desktop / Tablet (Tabela) -->
+                <div class="table-responsive d-none d-md-block">
                     <table class="table align-items-center mb-0">
                         <thead class="thead-light">
                             <tr>
@@ -131,7 +239,7 @@ try {
                                             ?>
                                             <div class="d-flex align-items-center">
                                                 <button type="button"
-                                                        id="thumb-modelos-<?= (int)$produto['id'] ?>"
+                                                        data-produto-thumb="<?= (int)$produto['id'] ?>"
                                                         class="p-0 border-0 bg-transparent me-2 open-modelos-modal"
                                                         data-id="<?= (int)$produto['id']; ?>"
                                                         data-nome="<?= htmlspecialchars($produto['nome']); ?>"
@@ -146,7 +254,7 @@ try {
                                                 </button>
                                                 <div>
                                                     <span class="fw-bold"><?= htmlspecialchars($produto['nome']); ?></span>
-                                                    <span id="badge-modelos-<?= (int)$produto['id'] ?>" class="ms-1">
+                                                    <span data-produto-badge="<?= (int)$produto['id'] ?>" class="ms-1">
                                                         <?php if ($infoMod['total'] > 0): ?>
                                                             <span class="badge <?= $infoMod['disponiveis'] > 0 ? 'bg-success' : 'bg-secondary' ?>" style="font-size:0.7rem;">
                                                                 <i class="fas fa-images me-1"></i><?= $infoMod['disponiveis'] ?> <?= $infoMod['disponiveis'] === 1 ? 'modelo' : 'modelos' ?>
@@ -228,13 +336,13 @@ try {
                     }
                     $qsBusca = '&filtro=' . urlencode($filtro) . '&valor=' . urlencode($valor);
                 ?>
-                <div class="card-footer d-flex flex-wrap align-items-center justify-content-between gap-2">
-                    <div class="text-muted small">
+                <div class="card-footer d-flex flex-column flex-md-row align-items-center justify-content-between gap-2">
+                    <div class="text-muted small text-center text-md-start">
                         Mostrando <strong><?= $registroInicio ?>–<?= $registroFim ?></strong> de <strong><?= $totalProdutos ?></strong> produtos
                         <span class="ms-1">(Página <?= $pagina ?> de <?= $totalPaginas ?>)</span>
                     </div>
                     <nav aria-label="Paginação de produtos">
-                        <ul class="pagination pg-primary mb-0 flex-wrap justify-content-end">
+                        <ul class="pagination pg-primary mb-0 flex-wrap justify-content-center justify-content-md-end">
                             <li class="page-item <?= ($pagina <= 1) ? 'disabled' : '' ?>">
                                 <a class="page-link" href="index.php?page=ListarProdutos&pagina=<?= max(1, $pagina - 1) . $qsBusca ?>" aria-label="Anterior">
                                     <span aria-hidden="true">&lsaquo;</span>
@@ -571,7 +679,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
 <!-- Modal Gerenciar Modelos do Catálogo (Fotos / Disponibilidade / Link WhatsApp) -->
 <div class="modal fade" id="modalModelosCatalogo" tabindex="-1" aria-labelledby="modalModelosCatalogoLabel" aria-hidden="true">
-    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+    <div class="modal-dialog modal-xl modal-fullscreen-md-down modal-dialog-scrollable">
         <div class="modal-content">
             <div class="modal-header bg-dark text-white">
                 <div>
@@ -596,11 +704,11 @@ document.addEventListener('DOMContentLoaded', function() {
                             </button>
                         </div>
                     </div>
-                    <div class="d-flex flex-wrap gap-2 align-self-end">
-                        <a href="#" id="btn-cat-enviar-wpp" target="_blank" class="btn btn-sm btn-success">
+                    <div class="d-flex flex-wrap gap-2 align-self-end w-100 w-md-auto prod-modal-link-btns">
+                        <a href="#" id="btn-cat-enviar-wpp" target="_blank" class="btn btn-sm btn-success flex-grow-1 flex-md-grow-0">
                             <i class="fab fa-whatsapp me-1"></i>Encaminhar no WhatsApp
                         </a>
-                        <a href="#" id="btn-cat-abrir-publico" target="_blank" class="btn btn-sm btn-outline-secondary">
+                        <a href="#" id="btn-cat-abrir-publico" target="_blank" class="btn btn-sm btn-outline-secondary flex-grow-1 flex-md-grow-0">
                             <i class="fas fa-external-link-alt me-1"></i>Visualizar
                         </a>
                     </div>
@@ -642,6 +750,177 @@ document.addEventListener('DOMContentLoaded', function() {
 </div>
 
 <style>
+    /* --- Responsividade da Gestão de Produtos --- */
+    .prod-header-tools {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.45rem;
+    }
+
+    @media (max-width: 767.98px) {
+        .prod-card-header .card-head-row {
+            flex-direction: column;
+            align-items: stretch !important;
+        }
+        .prod-header-tools {
+            width: 100%;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.45rem;
+        }
+        .prod-header-tools .prod-btn-novo {
+            grid-column: 1 / -1;
+            padding-top: 0.5rem;
+            padding-bottom: 0.5rem;
+            font-weight: 600;
+        }
+        .prod-header-tools .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            white-space: nowrap;
+        }
+    }
+
+    /* Cards Mobile de Produtos */
+    .prod-mobile-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.85rem;
+        background: #f8fafc;
+    }
+
+    .prod-mobile-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 14px;
+        padding: 0.9rem;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+
+    .prod-mobile-top {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.75rem;
+    }
+
+    .prod-mobile-avatar {
+        width: 52px;
+        height: 52px;
+        border-radius: 12px;
+        object-fit: cover;
+        border: 1px solid #e2e8f0;
+        display: block;
+    }
+
+    .prod-mobile-avatar--empty {
+        background: #f1f5f9;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.1rem;
+    }
+
+    .prod-mobile-info {
+        flex-grow: 1;
+        min-width: 0;
+    }
+
+    .prod-mobile-name {
+        font-size: 0.95rem;
+        font-weight: 700;
+        color: #0f172a;
+        line-height: 1.25;
+        word-break: break-word;
+    }
+
+    .prod-mobile-id {
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: #64748b;
+        background: #f1f5f9;
+        padding: 2px 7px;
+        border-radius: 999px;
+        flex-shrink: 0;
+    }
+
+    .prod-mobile-desc {
+        font-size: 0.78rem;
+        color: #64748b;
+        margin-top: 0.3rem;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+
+    .prod-mobile-prices {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.5rem;
+    }
+
+    .prod-mobile-price-box {
+        background: #f8fafc;
+        border: 1px solid #eef2f7;
+        border-radius: 10px;
+        padding: 0.45rem 0.65rem;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .prod-mobile-price-label {
+        font-size: 0.68rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: #64748b;
+    }
+
+    .prod-mobile-price-val {
+        font-size: 0.92rem;
+        font-weight: 700;
+        color: #0f172a;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .prod-mobile-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+        padding-top: 0.55rem;
+        border-top: 1px solid #f1f5f9;
+    }
+
+    .prod-mobile-btn-main {
+        flex: 1 1 135px;
+        font-weight: 600;
+        border-radius: 9px;
+        padding: 0.45rem 0.65rem;
+    }
+
+    .prod-mobile-btn-share {
+        flex: 0 1 auto;
+        font-weight: 600;
+        border-radius: 9px;
+        padding: 0.45rem 0.7rem;
+    }
+
+    .prod-mobile-btn-icon {
+        width: 36px;
+        height: 36px;
+        padding: 0;
+        border-radius: 9px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    /* Cards do Modal de Modelos */
     .cat-admin-card {
         border: 1px solid #e2e8f0;
         border-radius: 12px;
@@ -760,8 +1039,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function atualizarBadgeLinha(produtoId, total, disponiveis, modelos) {
-        const badgeWrap = document.getElementById('badge-modelos-' + produtoId);
-        if (badgeWrap) {
+        document.querySelectorAll(`[data-produto-badge="${produtoId}"]`).forEach(badgeWrap => {
             if (total > 0) {
                 const cls = disponiveis > 0 ? 'bg-success' : 'bg-secondary';
                 const label = disponiveis === 1 ? 'modelo' : 'modelos';
@@ -769,16 +1047,22 @@ document.addEventListener('DOMContentLoaded', function () {
             } else {
                 badgeWrap.innerHTML = '';
             }
-        }
+        });
 
-        const thumbBtn = document.getElementById('thumb-modelos-' + produtoId);
-        if (thumbBtn && Array.isArray(modelos)) {
+        if (Array.isArray(modelos)) {
             const primeiroDisp = modelos.find(m => m.disponivel);
-            if (primeiroDisp && primeiroDisp.url_imagem) {
-                thumbBtn.innerHTML = `<img src="${escapeHtml(primeiroDisp.url_imagem)}" class="avatar-sm rounded-circle" style="object-fit: cover; border: 2px solid #e2e8f0;">`;
-            } else {
-                thumbBtn.innerHTML = '<div class="avatar-sm rounded-circle bg-light d-flex align-items-center justify-content-center border"><i class="fas fa-images text-muted"></i></div>';
-            }
+            document.querySelectorAll(`[data-produto-thumb="${produtoId}"]`).forEach(thumbBtn => {
+                const isMobile = !!thumbBtn.closest('.prod-mobile-card');
+                if (primeiroDisp && primeiroDisp.url_imagem) {
+                    thumbBtn.innerHTML = isMobile
+                        ? `<img src="${escapeHtml(primeiroDisp.url_imagem)}" class="prod-mobile-avatar">`
+                        : `<img src="${escapeHtml(primeiroDisp.url_imagem)}" class="avatar-sm rounded-circle" style="object-fit: cover; border: 2px solid #e2e8f0;">`;
+                } else {
+                    thumbBtn.innerHTML = isMobile
+                        ? '<div class="prod-mobile-avatar prod-mobile-avatar--empty"><i class="fas fa-images text-muted"></i></div>'
+                        : '<div class="avatar-sm rounded-circle bg-light d-flex align-items-center justify-content-center border"><i class="fas fa-images text-muted"></i></div>';
+                }
+            });
         }
     }
 
