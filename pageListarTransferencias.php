@@ -584,7 +584,13 @@ $mesAtualLabel = ($mesesPt[(int)date('n')] ?? date('m')) . ' ' . date('Y');
 
                 if (erros.length > 0) {
                     e.preventDefault();
-                    if (window.$ && $.notify) {
+                    if (window.atendeAlert) {
+                        window.atendeAlert({
+                            type: 'danger',
+                            title: 'Atenção',
+                            message: erros.join(' ')
+                        });
+                    } else if (window.$ && $.notify) {
                         $.notify({
                             icon: 'fas fa-exclamation-triangle',
                             title: 'Atenção',
@@ -594,8 +600,6 @@ $mesAtualLabel = ($mesesPt[(int)date('n')] ?? date('m')) . ' ' . date('Y');
                             placement: { from: 'top', align: 'right' },
                             time: 3000
                         });
-                    } else {
-                        alert(erros.join('\n'));
                     }
                 }
             });

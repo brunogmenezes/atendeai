@@ -539,10 +539,144 @@
             </div>
         </div>
 
+        <!-- MODAL GLOBAL DE AVISOS E CONFIRMAÇÕES (Padrão Executivo) -->
+        <div class="modal fade" id="atendeGlobalModal" tabindex="-1" aria-hidden="true" style="z-index: 1085;">
+            <div class="modal-dialog modal-dialog-centered modal-sm" style="max-width: 410px;">
+                <div class="modal-content border-0 shadow-lg" style="border-radius: 18px; overflow: hidden;">
+                    <div class="modal-body p-4 text-center">
+                        <div id="agmIconWrap" class="mx-auto mb-3 d-inline-flex align-items-center justify-content-center" style="width: 58px; height: 58px; border-radius: 16px; font-size: 1.5rem;">
+                            <i id="agmIcon" class="fas fa-info-circle"></i>
+                        </div>
+                        <div id="agmBadgeWrap" class="mb-2 d-none">
+                            <span id="agmBadge" class="kpi-pill kpi-pill--info"></span>
+                        </div>
+                        <h5 id="agmTitle" class="fw-bold text-dark mb-2" style="font-size: 1.1rem;">Aviso</h5>
+                        <p id="agmMessage" class="text-muted mb-4" style="font-size: 0.9rem; line-height: 1.5;"></p>
+                        <div id="agmFooter" class="d-flex justify-content-center gap-2">
+                            <button type="button" id="agmBtnCancel" class="btn btn-light border fw-semibold px-4 rounded-pill d-none" data-bs-dismiss="modal">Cancelar</button>
+                            <button type="button" id="agmBtnConfirm" class="btn btn-primary fw-semibold px-4 rounded-pill">Entendi</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <!--   Core JS Files   -->
         <script src="assets/js/core/jquery-3.7.1.min.js"></script>
         <script src="assets/js/core/popper.min.js"></script>
         <script src="assets/js/core/bootstrap.min.js"></script>
+
+        <script>
+        (function () {
+            const THEMES = {
+                success: { bg: 'rgba(16, 185, 129, 0.14)', color: '#059669', icon: 'fa-check-circle', btn: 'btn-success', pill: 'kpi-pill--success' },
+                warning: { bg: 'rgba(245, 158, 11, 0.15)', color: '#d97706', icon: 'fa-clock',        btn: 'btn-warning text-dark', pill: 'kpi-pill--warning' },
+                danger:  { bg: 'rgba(239, 68, 68, 0.13)',  color: '#dc2626', icon: 'fa-exclamation-circle', btn: 'btn-danger', pill: 'kpi-pill--danger' },
+                info:    { bg: 'rgba(37, 99, 235, 0.12)',  color: '#2563eb', icon: 'fa-info-circle',  btn: 'btn-primary', pill: 'kpi-pill--info' }
+            };
+
+            function abrirModalGlobal(opts) {
+                return new Promise(function (resolve) {
+                    const modalEl = document.getElementById('atendeGlobalModal');
+                    if (!modalEl || typeof bootstrap === 'undefined') {
+                        resolve(true);
+                        return;
+                    }
+                    const cfg = Object.assign({
+                        type: 'info',
+                        title: 'Aviso',
+                        message: '',
+                        badge: '',
+                        icon: '',
+                        confirmText: 'Entendi',
+                        cancelText: 'Cancelar',
+                        showCancel: false
+                    }, opts || {});
+
+                    const theme = THEMES[cfg.type] || THEMES.info;
+                    const iconWrap = document.getElementById('agmIconWrap');
+                    const iconEl = document.getElementById('agmIcon');
+                    const badgeWrap = document.getElementById('agmBadgeWrap');
+                    const badgeEl = document.getElementById('agmBadge');
+                    const titleEl = document.getElementById('agmTitle');
+                    const msgEl = document.getElementById('agmMessage');
+                    const btnCancel = document.getElementById('agmBtnCancel');
+                    const btnConfirm = document.getElementById('agmBtnConfirm');
+
+                    iconWrap.style.background = theme.bg;
+                    iconWrap.style.color = theme.color;
+                    iconEl.className = 'fas ' + (cfg.icon || theme.icon);
+
+                    if (cfg.badge) {
+                        badgeEl.className = 'kpi-pill ' + theme.pill;
+                        badgeEl.textContent = cfg.badge;
+                        badgeWrap.classList.remove('d-none');
+                    } else {
+                        badgeWrap.classList.add('d-none');
+                    }
+
+                    titleEl.textContent = cfg.title;
+                    msgEl.textContent = cfg.message;
+
+                    btnConfirm.className = 'btn fw-semibold px-4 rounded-pill ' + theme.btn;
+                    btnConfirm.textContent = cfg.confirmText;
+
+                    if (cfg.showCancel) {
+                        btnCancel.textContent = cfg.cancelText;
+                        btnCancel.classList.remove('d-none');
+                    } else {
+                        btnCancel.classList.add('d-none');
+                    }
+
+                    const bsModal = bootstrap.Modal.getOrCreateInstance(modalEl);
+                    let settled = false;
+
+                    function done(val) {
+                        if (settled) return;
+                        settled = true;
+                        btnConfirm.removeEventListener('click', onConfirm);
+                        modalEl.removeEventListener('hidden.bs.modal', onHidden);
+                        resolve(val);
+                    }
+                    function onConfirm() {
+                        done(true);
+                        bsModal.hide();
+                    }
+                    function onHidden() {
+                        done(false);
+                    }
+
+                    btnConfirm.addEventListener('click', onConfirm);
+                    modalEl.addEventListener('hidden.bs.modal', onHidden);
+                    bsModal.show();
+
+                    // Garante backdrop acima de outro modal aberto (ex: Modal QR Code Pix)
+                    setTimeout(function () {
+                        const backdrops = document.querySelectorAll('.modal-backdrop');
+                        if (backdrops.length > 1) {
+                            backdrops[backdrops.length - 1].style.zIndex = '1080';
+                        }
+                    }, 10);
+                });
+            }
+
+            window.atendeAlert = function (opts) {
+                if (typeof opts === 'string') opts = { message: opts };
+                return abrirModalGlobal(Object.assign({ showCancel: false, confirmText: 'Entendi' }, opts));
+            };
+
+            window.atendeConfirm = function (opts) {
+                if (typeof opts === 'string') opts = { message: opts };
+                return abrirModalGlobal(Object.assign({
+                    type: 'warning',
+                    title: 'Confirmar ação',
+                    showCancel: true,
+                    confirmText: 'Confirmar',
+                    cancelText: 'Cancelar'
+                }, opts));
+            };
+        })();
+        </script>
 
         <!-- jQuery Scrollbar -->
         <script src="assets/js/plugin/jquery-scrollbar/jquery.scrollbar.min.js"></script>

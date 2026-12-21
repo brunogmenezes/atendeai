@@ -1058,7 +1058,15 @@ if ($chaveInvalida) {
     const btnRemover = document.getElementById('btnRemoverChaveBanco');
     if (btnRemover) {
         btnRemover.addEventListener('click', async function () {
-            if (!confirm('Deseja desconectar esta chave do Portal Manager?')) return;
+            const ok = await window.atendeConfirm({
+                type: 'danger',
+                icon: 'fa-unlink',
+                title: 'Desconectar chave?',
+                message: 'Deseja desconectar esta chave do Portal Manager? O sistema deixará de sincronizar a assinatura automaticamente.',
+                confirmText: 'Sim, desconectar',
+                cancelText: 'Cancelar'
+            });
+            if (!ok) return;
             const orig = this.innerHTML;
             this.disabled = true;
             this.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Removendo...';
@@ -1070,14 +1078,18 @@ if ($chaveInvalida) {
                 if (!resp.ok || !data.ok) throw new Error(data.erro || 'Erro ao desconectar.');
                 location.reload();
             } catch (err) {
-                alert(err.message);
+                await window.atendeAlert({
+                    type: 'danger',
+                    title: 'Erro ao desconectar',
+                    message: err.message || 'Não foi possível remover a chave.'
+                });
                 this.disabled = false;
                 this.innerHTML = orig;
             }
         });
     }
 
-    // Sincronizar licença agora (ignora cache de 2 min)
+    // Sincronizar licença agora (ignora cache)
     const btnSync = document.getElementById('btnSincronizarLicenca');
     if (btnSync) {
         btnSync.addEventListener('click', async function () {
@@ -1090,7 +1102,11 @@ if ($chaveInvalida) {
                 await fetch('endpoint_mensalidade.php', { method: 'POST', body: fd });
                 location.reload();
             } catch (err) {
-                alert('Erro ao sincronizar com o Portal Manager.');
+                await window.atendeAlert({
+                    type: 'danger',
+                    title: 'Falha na sincronização',
+                    message: 'Não foi possível conectar ao Portal Manager agora. Tente novamente em instantes.'
+                });
                 this.disabled = false;
                 this.innerHTML = orig;
             }
@@ -1215,6 +1231,42 @@ if ($chaveInvalida) {
         setTimeout(function () { location.reload(); }, 3000);
     }
 
+    function descreverStatusPagamento(statusRaw) {
+        const st = String(statusRaw || '').toUpperCase();
+        if (st === 'PAGO' || st === 'CONCLUIDA') {
+            return {
+                type: 'success',
+                badge: 'Pagamento Confirmado',
+                title: 'Assinatura Renovada!',
+                message: 'Pagamento confirmado com sucesso! Sua assinatura foi renovada e o acesso está liberado.'
+            };
+        }
+        if (st === 'EXPIRADO') {
+            return {
+                type: 'warning',
+                icon: 'fa-hourglass-end',
+                badge: 'Cobrança Expirada',
+                title: 'QR Code Expirado',
+                message: 'Esta cobrança Pix expirou. Clique em "Pagar Mensalidade com Pix" para gerar um novo QR Code.'
+            };
+        }
+        if (st === 'CANCELADO' || st === 'REMOVIDA_PELO_USUARIO_RECEBEDOR' || st === 'REMOVIDA_PELO_PSP') {
+            return {
+                type: 'danger',
+                badge: 'Cancelada',
+                title: 'Cobrança Cancelada',
+                message: 'Esta cobrança Pix foi cancelada. Gere uma nova cobrança caso ainda deseje realizar o pagamento.'
+            };
+        }
+        return {
+            type: 'warning',
+            icon: 'fa-clock',
+            badge: 'Aguardando Pagamento',
+            title: 'Pagamento ainda pendente',
+            message: 'A confirmação do Pix ainda não foi recebida. Se você acabou de pagar no banco, aguarde alguns segundos e tente consultar novamente.'
+        };
+    }
+
     async function verificarPagamento(txid, silencioso) {
         if (!txid) return;
         const btn = document.getElementById('btnVerificarAgora');
@@ -1232,17 +1284,30 @@ if ($chaveInvalida) {
             const data = await resp.json();
 
             if (!resp.ok || !data.ok) {
-                if (!silencioso) alert('Erro ao consultar pagamento: ' + (data.erro || 'tente novamente'));
+                if (!silencioso) {
+                    await window.atendeAlert({
+                        type: 'danger',
+                        title: 'Erro ao consultar pagamento',
+                        message: data.erro || 'Não foi possível verificar o status agora. Tente novamente.'
+                    });
+                }
                 return;
             }
 
             if (data.pago) {
                 mostrarPago(data.assinatura);
             } else if (!silencioso) {
-                alert('Pagamento ainda não confirmado (Status: ' + (data.status_efi || data.status) + '). Se você acabou de pagar, aguarde alguns segundos e tente novamente.');
+                const info = descreverStatusPagamento(data.status_efi || data.status);
+                await window.atendeAlert(info);
             }
         } catch (err) {
-            if (!silencioso) alert('Erro de conexão ao verificar pagamento.');
+            if (!silencioso) {
+                await window.atendeAlert({
+                    type: 'danger',
+                    title: 'Erro de conexão',
+                    message: 'Não foi possível consultar o pagamento no momento. Verifique sua conexão e tente novamente.'
+                });
+            }
         } finally {
             if (!silencioso && btn) {
                 btn.disabled = false;
@@ -1280,16 +1345,25 @@ if ($chaveInvalida) {
                 const resp = await fetch('endpoint_mensalidade.php', { method: 'POST', body: fd });
                 const data = await resp.json();
                 if (data.ok && data.pago) {
-                    alert('Pagamento confirmado com sucesso! Sua assinatura foi renovada.');
+                    await window.atendeAlert(descreverStatusPagamento('PAGO'));
                     location.reload();
                 } else if (data.ok) {
-                    alert('Status atual: ' + (data.status_efi || data.status));
-                    if (data.status !== 'PENDENTE') location.reload();
+                    const info = descreverStatusPagamento(data.status_efi || data.status);
+                    await window.atendeAlert(info);
+                    if (String(data.status || '').toUpperCase() !== 'PENDENTE') location.reload();
                 } else {
-                    alert(data.erro || 'Erro ao consultar pagamento.');
+                    await window.atendeAlert({
+                        type: 'danger',
+                        title: 'Erro ao consultar pagamento',
+                        message: data.erro || 'Não foi possível verificar o status desta cobrança.'
+                    });
                 }
             } catch (e) {
-                alert('Erro de conexão ao consultar pagamento.');
+                await window.atendeAlert({
+                    type: 'danger',
+                    title: 'Erro de conexão',
+                    message: 'Não foi possível consultar o pagamento no momento.'
+                });
             } finally {
                 this.disabled = false;
                 this.innerHTML = orig;

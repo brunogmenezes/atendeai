@@ -1449,26 +1449,38 @@ document.addEventListener('DOMContentLoaded', function () {
             const delBtn = e.target.closest('.btn-cat-excluir');
             if (delBtn) {
                 const id = delBtn.dataset.id;
-                if (!confirm('Remover esta foto do catálogo?')) return;
-                delBtn.disabled = true;
-                const fd = new FormData();
-                fd.append('action', 'excluir');
-                fd.append('id', id);
-                fetch(ENDPOINT, { method: 'POST', body: fd })
-                    .then(r => r.json())
-                    .then(data => {
-                        if (!data.success) {
-                            notificarErro(data.message);
-                            delBtn.disabled = false;
-                            return;
-                        }
-                        renderizarModelos(data);
-                        notificarSucesso(data.message);
+                const confirmarExclusao = window.atendeConfirm
+                    ? window.atendeConfirm({
+                        type: 'danger',
+                        icon: 'fa-trash-alt',
+                        title: 'Remover foto do catálogo?',
+                        message: 'Esta foto será removida do catálogo público de modelos disponíveis.',
+                        confirmText: 'Sim, remover',
+                        cancelText: 'Cancelar'
                     })
-                    .catch(() => {
-                        delBtn.disabled = false;
-                        notificarErro('Erro ao excluir modelo.');
-                    });
+                    : Promise.resolve(true);
+                confirmarExclusao.then(function (ok) {
+                    if (!ok) return;
+                    delBtn.disabled = true;
+                    const fd = new FormData();
+                    fd.append('action', 'excluir');
+                    fd.append('id', id);
+                    fetch(ENDPOINT, { method: 'POST', body: fd })
+                        .then(r => r.json())
+                        .then(data => {
+                            if (!data.success) {
+                                notificarErro(data.message);
+                                delBtn.disabled = false;
+                                return;
+                            }
+                            renderizarModelos(data);
+                            notificarSucesso(data.message);
+                        })
+                        .catch(() => {
+                            delBtn.disabled = false;
+                            notificarErro('Erro ao excluir modelo.');
+                        });
+                });
             }
         });
 

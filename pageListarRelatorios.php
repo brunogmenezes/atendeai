@@ -392,14 +392,14 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     function notificar(tipo, titulo, msg) {
-        if (window.$ && $.notify) {
+        if (window.atendeAlert) {
+            window.atendeAlert({ type: tipo === 'danger' ? 'danger' : (tipo === 'warning' ? 'warning' : 'info'), title: titulo, message: msg });
+        } else if (window.$ && $.notify) {
             $.notify({ icon: 'fas fa-exclamation-circle', title: titulo, message: msg }, {
                 type: tipo,
                 placement: { from: 'top', align: 'right' },
                 time: 2500
             });
-        } else {
-            alert(msg);
         }
     }
 
