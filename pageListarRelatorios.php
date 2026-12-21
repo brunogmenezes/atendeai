@@ -4,414 +4,433 @@ include("funcoes.php");
 require_once 'auth.php';
 verificarSessao();
 ?>
-<style>
-    :root {
-        --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        --secondary-gradient: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
-        --success-gradient: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
-        --info-gradient: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
-        --glass-bg: rgba(255, 255, 255, 0.95);
-    }
 
-    .report-container {
-        padding: 20px 0;
-    }
-
-    .section-header {
-        display: flex;
-        align-items: center;
-        margin-bottom: 30px;
-        padding: 20px;
-        background: white;
-        border-radius: 15px;
-        box-shadow: 0 4px 20px rgba(0,0,0,0.05);
-    }
-
-    .section-header i {
-        width: 50px;
-        height: 50px;
-        background: var(--primary-gradient);
-        color: white;
-        border-radius: 12px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 20px;
-        margin-right: 20px;
-        box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
-    }
-
-    .section-header h2 {
-        margin: 0;
-        font-size: 1.5rem;
-        font-weight: 700;
-        color: #2c3e50;
-    }
-
-    .report-card {
-        cursor: pointer;
-        transition: all 0.4s cubic-bezier(0.165, 0.84, 0.44, 1);
-        height: 100%;
-        border: none;
-        background: white;
-        padding: 40px 25px;
-        border-radius: 20px;
-        box-shadow: 0 10px 30px rgba(0,0,0,0.05);
-        text-decoration: none !important;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        position: relative;
-        overflow: hidden;
-        z-index: 1;
-    }
-
-    .report-card::before {
-        content: '';
-        position: absolute;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 100%;
-        background: var(--primary-gradient);
-        opacity: 0;
-        transition: opacity 0.4s ease;
-        z-index: -1;
-    }
-
-    .report-card:hover {
-        transform: translateY(-10px);
-        box-shadow: 0 20px 40px rgba(102, 126, 234, 0.15);
-    }
-
-    .report-card:hover::before {
-        opacity: 1;
-    }
-
-    .report-card:hover .report-icon,
-    .report-card:hover h4,
-    .report-card:hover p {
-        color: white !important;
-    }
-
-    .report-card.secondary::before {
-        background: var(--secondary-gradient);
-    }
-    
-    .report-card.secondary:hover {
-        box-shadow: 0 20px 40px rgba(245, 87, 108, 0.15);
-    }
-
-    .report-icon {
-        font-size: 3.5rem;
-        margin-bottom: 20px;
-        transition: transform 0.4s ease;
-        background: #f8f9fa;
-        width: 100px;
-        height: 100px;
-        border-radius: 50%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        box-shadow: inset 0 0 10px rgba(0,0,0,0.02);
-    }
-
-    .report-card:hover .report-icon {
-        transform: scale(1.1) rotate(5deg);
-        background: rgba(255, 255, 255, 0.2);
-    }
-
-    .report-card h4 {
-        font-weight: 700;
-        margin-bottom: 10px;
-        color: #2c3e50;
-        font-size: 1.25rem;
-        transition: color 0.3s ease;
-    }
-
-    .report-card p {
-        font-size: 0.95rem;
-        color: #7f8c8d;
-        margin: 0;
-        text-align: center;
-        transition: color 0.3s ease;
-    }
-
-    .report-badge {
-        position: absolute;
-        top: 20px;
-        right: 20px;
-        padding: 5px 12px;
-        background: rgba(102, 126, 234, 0.1);
-        color: #667eea;
-        border-radius: 20px;
-        font-size: 10px;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 1px;
-    }
-
-    .report-card:hover .report-badge {
-        background: rgba(255, 255, 255, 0.2);
-        color: white;
-    }
-
-    .modal-content {
-        border-radius: 25px;
-        border: none;
-        overflow: hidden;
-        box-shadow: 0 25px 50px rgba(0,0,0,0.2);
-    }
-
-    .modal-header {
-        background: var(--primary-gradient);
-        padding: 30px;
-        border: none;
-    }
-
-    .modal-title {
-        font-weight: 800;
-        letter-spacing: -0.5px;
-    }
-
-    .modal-body {
-        padding: 40px;
-    }
-
-    .form-control {
-        border-radius: 12px;
-        padding: 12px 15px;
-        border: 2px solid #eee;
-        transition: all 0.3s ease;
-    }
-
-    .form-control:focus {
-        border-color: #667eea;
-        box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
-    }
-
-    .period-btn {
-        border-radius: 12px;
-        padding: 10px;
-        font-weight: 600;
-        border: 2px solid #eee;
-        transition: all 0.3s ease;
-    }
-
-    .period-btn:hover {
-        background: #f8f9fa;
-        border-color: #667eea;
-        color: #667eea;
-    }
-
-    .period-btn.active {
-        background: var(--primary-gradient) !important;
-        border-color: transparent !important;
-        color: white !important;
-        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
-    }
-
-    .btn-primary {
-        background: var(--primary-gradient);
-        border: none;
-        border-radius: 12px;
-        padding: 12px 30px;
-        font-weight: 700;
-        box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
-        transition: all 0.3s ease;
-    }
-
-    .btn-primary:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 15px 25px rgba(102, 126, 234, 0.4);
-    }
-</style>
-<div class="report-container">
-    <div class="section-header">
-        <i class="fas fa-hand-holding-usd"></i>
-        <h2>Gestão Financeira</h2>
-    </div>
-
-    <div class="row">
-        <div class="col-12 col-sm-6 col-lg-4 mb-4">
-            <div class="report-card" data-bs-toggle="modal" data-bs-target="#periodModal" data-report="Vendas no Periodo">
-                <span class="report-badge">Financeiro</span>
-                <div class="report-icon">💰</div>
-                <h4>Vendas por Período</h4>
-                <p>Análise detalhada de faturamento, tickets e pagamentos.</p>
-            </div>
+<div class="exec-dashboard rel-page">
+    <!-- Cabeçalho Executivo -->
+    <div class="exec-header">
+        <div>
+            <h2 class="exec-header-title">Central de Relatórios</h2>
+            <p class="exec-header-subtitle">Exporte relatórios gerenciais em PDF para conferência financeira, fluxo de caixa e estoque</p>
         </div>
-        
-        <div class="col-12 col-sm-6 col-lg-4 mb-4">
-            <div class="report-card" data-bs-toggle="modal" data-bs-target="#periodModal" data-report="Fluxo de Caixa" style="border-left: 5px solid #4facfe;">
-                <span class="report-badge">Financeiro</span>
-                <div class="report-icon">📊</div>
-                <h4>Fluxo de Caixa</h4>
-                <p>Análise diária de entradas, saídas e saldo líquido.</p>
-            </div>
+        <div class="exec-period-pill">
+            <i class="fas fa-file-pdf text-danger"></i>
+            <span>Exportação em PDF (A4)</span>
         </div>
     </div>
 
-    <div class="section-header mt-4">
-        <i class="fas fa-boxes"></i>
-        <h2>Controle Operacional</h2>
+    <!-- Seção 1: Gestão Financeira -->
+    <div class="dash-section-label">Gestão Financeira</div>
+    <div class="row g-3 mb-2">
+        <!-- Vendas por Período -->
+        <div class="col-12 col-md-6 col-lg-4">
+            <div class="card rel-card rel-card--blue" role="button" tabindex="0" data-bs-toggle="modal" data-bs-target="#periodModal" data-report="Vendas por Período" data-report-type="financeiro-mensal">
+                <div class="card-body">
+                    <div class="rel-card-top">
+                        <span class="rel-card-icon kpi-icon--blue"><i class="fas fa-shopping-bag"></i></span>
+                        <span class="kpi-pill kpi-pill--info">Financeiro</span>
+                    </div>
+                    <h4 class="rel-card-title">Vendas por Período</h4>
+                    <p class="rel-card-desc">Análise detalhada de faturamento líquido, quantidade de pedidos e resumo por forma de pagamento.</p>
+                    <div class="rel-card-tags">
+                        <span><i class="fas fa-check"></i> Faturamento</span>
+                        <span><i class="fas fa-check"></i> Pagamentos</span>
+                        <span><i class="fas fa-check"></i> Lista de pedidos</span>
+                    </div>
+                    <div class="rel-card-cta">
+                        <span>Selecionar período</span>
+                        <i class="fas fa-arrow-right"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Fluxo de Caixa -->
+        <div class="col-12 col-md-6 col-lg-4">
+            <div class="card rel-card rel-card--green" role="button" tabindex="0" data-bs-toggle="modal" data-bs-target="#periodModal" data-report="Fluxo de Caixa" data-report-type="fluxo-caixa">
+                <div class="card-body">
+                    <div class="rel-card-top">
+                        <span class="rel-card-icon kpi-icon--green"><i class="fas fa-chart-line"></i></span>
+                        <span class="kpi-pill kpi-pill--success">Financeiro</span>
+                    </div>
+                    <h4 class="rel-card-title">Fluxo de Caixa</h4>
+                    <p class="rel-card-desc">Acompanhamento consolidado de entradas, saídas, estornos e saldo líquido diário no período.</p>
+                    <div class="rel-card-tags">
+                        <span><i class="fas fa-check"></i> Entradas</span>
+                        <span><i class="fas fa-check"></i> Saídas</span>
+                        <span><i class="fas fa-check"></i> Saldo líquido</span>
+                    </div>
+                    <div class="rel-card-cta">
+                        <span>Selecionar período</span>
+                        <i class="fas fa-arrow-right"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Resumo Rápido de Vendas de Hoje -->
+        <div class="col-12 col-md-6 col-lg-4">
+            <a href="gerar_pdf_vendas.php?dia=<?= date('d') ?>&mes=<?= date('m') ?>&ano=<?= date('Y') ?>" target="_blank" class="card rel-card rel-card--amber">
+                <div class="card-body">
+                    <div class="rel-card-top">
+                        <span class="rel-card-icon kpi-icon--amber"><i class="fas fa-bolt"></i></span>
+                        <span class="kpi-pill kpi-pill--warning">Acesso Rápido</span>
+                    </div>
+                    <h4 class="rel-card-title">Vendas de Hoje</h4>
+                    <p class="rel-card-desc">Gere imediatamente o PDF das vendas realizadas hoje (<?= date('d/m/Y') ?>) sem precisar escolher datas.</p>
+                    <div class="rel-card-tags">
+                        <span><i class="fas fa-check"></i> Hoje (<?= date('d/m') ?>)</span>
+                        <span><i class="fas fa-check"></i> 1 clique</span>
+                    </div>
+                    <div class="rel-card-cta">
+                        <span>Gerar PDF agora</span>
+                        <i class="fas fa-external-link-alt"></i>
+                    </div>
+                </div>
+            </a>
+        </div>
     </div>
-    
-    <div class="row">
-        <div class="col-12 col-sm-6 col-lg-4 mb-4">
-            <a href="relatorios.php?tipo=estoque" target="_blank" class="report-card secondary">
-                <span class="report-badge">Logística</span>
-                <div class="report-icon">📦</div>
-                <h4>Estoque Atual</h4>
-                <p>Posição consolidada, custos e lucro potencial do estoque.</p>
+
+    <!-- Seção 2: Controle Operacional -->
+    <div class="dash-section-label">Controle Operacional</div>
+    <div class="row g-3">
+        <!-- Estoque Atual -->
+        <div class="col-12 col-md-6 col-lg-4">
+            <a href="relatorios.php?tipo=estoque" target="_blank" class="card rel-card rel-card--purple">
+                <div class="card-body">
+                    <div class="rel-card-top">
+                        <span class="rel-card-icon kpi-icon--purple"><i class="fas fa-boxes"></i></span>
+                        <span class="kpi-pill kpi-pill--info" style="background:rgba(124,58,237,0.1);color:#6d28d9;">Estoque</span>
+                    </div>
+                    <h4 class="rel-card-title">Posição de Estoque Atual</h4>
+                    <p class="rel-card-desc">Inventário consolidado com quantidades físicas, custo médio, capital imobilizado e lucro potencial.</p>
+                    <div class="rel-card-tags">
+                        <span><i class="fas fa-check"></i> Itens físicos</span>
+                        <span><i class="fas fa-check"></i> Custo & Venda</span>
+                        <span><i class="fas fa-check"></i> Lucro estimado</span>
+                    </div>
+                    <div class="rel-card-cta">
+                        <span>Gerar PDF agora</span>
+                        <i class="fas fa-external-link-alt"></i>
+                    </div>
+                </div>
             </a>
         </div>
     </div>
 </div>
-    
-<!-- Modal para seleção de período -->
+
+<!-- Modal para Seleção de Período -->
 <div class="modal fade" id="periodModal" tabindex="-1" aria-labelledby="periodModalLabel" aria-hidden="true">
-    <div class="modal-dialog">
-        <div class="modal-content">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rel-modal-content">
             <div class="modal-header">
-                <h5 class="modal-title" id="periodModalLabel">Selecionar Período</h5>
+                <div>
+                    <h5 class="modal-title fw-bold mb-0" id="periodModalLabel">Selecionar Período</h5>
+                    <small class="text-muted">Relatório: <strong id="selectedReportText"></strong></small>
+                </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
             </div>
             <div class="modal-body">
-                <div class="alert alert-info mb-4">
-                    <i class="fas fa-info-circle me-2"></i>
-                    Relatório: <strong id="selectedReportText"></strong>
-                </div>
-                    
                 <div class="mb-3">
-                    <label for="startDate" class="form-label">Data Inicial</label>
-                    <input type="date" class="form-control" id="startDate" required>
-                </div>
-                    
-                <div class="mb-3">
-                    <label for="endDate" class="form-label">Data Final</label>
-                    <input type="date" class="form-control" id="endDate" required>
-                </div>
-                
-                <div class="mb-3">
-                    <label class="form-label">Períodos Rápidos</label>
-                    <div class="btn-group d-flex gap-2" role="group">
-                        <button type="button" class="btn btn-outline-secondary period-btn flex-grow-1" data-days="7">7 dias</button>
-                        <button type="button" class="btn btn-outline-secondary period-btn flex-grow-1" data-days="30">30 dias</button>
-                        <button type="button" class="btn btn-outline-secondary period-btn flex-grow-1" data-days="90">90 dias</button>
+                    <label class="form-label small fw-semibold text-muted mb-2">Atalhos Rápidos</label>
+                    <div class="rel-period-pills">
+                        <button type="button" class="cashflow-year-pill rel-period-btn" data-preset="today">Hoje</button>
+                        <button type="button" class="cashflow-year-pill rel-period-btn" data-preset="7">7 dias</button>
+                        <button type="button" class="cashflow-year-pill rel-period-btn is-active" data-preset="30">30 dias</button>
+                        <button type="button" class="cashflow-year-pill rel-period-btn" data-preset="this_month">Mês Atual</button>
+                        <button type="button" class="cashflow-year-pill rel-period-btn" data-preset="last_month">Mês Anterior</button>
+                        <button type="button" class="cashflow-year-pill rel-period-btn" data-preset="90">90 dias</button>
                     </div>
                 </div>
+
+                <div class="row g-2 mb-3">
+                    <div class="col-6">
+                        <label for="startDate" class="form-label small fw-semibold text-muted mb-1">Data Inicial</label>
+                        <input type="date" class="form-control" id="startDate" required>
+                    </div>
+                    <div class="col-6">
+                        <label for="endDate" class="form-label small fw-semibold text-muted mb-1">Data Final</label>
+                        <input type="date" class="form-control" id="endDate" required>
+                    </div>
+                </div>
+
+                <div id="periodSummaryBox" class="p-2 px-3 rounded-3 bg-light border small text-muted d-flex align-items-center gap-2">
+                    <i class="fas fa-calendar-check text-primary"></i>
+                    <span id="periodSummaryText">Selecione o intervalo desejado</span>
+                </div>
             </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-                <button type="button" class="btn btn-primary" id="generateReport">
-                    <i class="fas fa-download me-2"></i>Gerar Relatório
+            <div class="modal-footer border-0">
+                <button type="button" class="btn btn-light btn-round px-3" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary btn-round px-4 fw-semibold" id="generateReport">
+                    <i class="fas fa-file-pdf me-1"></i> Gerar Relatório PDF
                 </button>
             </div>
         </div>
     </div>
 </div>
 
+<style>
+    .rel-card {
+        cursor: pointer;
+        height: 100%;
+        border-radius: 14px;
+        border: 1px solid #e6ecf5;
+        background: #ffffff;
+        text-decoration: none !important;
+        color: inherit;
+        overflow: hidden;
+        transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+    }
+    .rel-card--blue   { border-top: 3px solid #2563eb; }
+    .rel-card--green  { border-top: 3px solid #10b981; }
+    .rel-card--amber  { border-top: 3px solid #f59e0b; }
+    .rel-card--purple { border-top: 3px solid #7c3aed; }
+
+    .rel-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 12px 28px rgba(15, 23, 42, 0.09);
+        border-color: #cbd5e1;
+    }
+
+    .rel-card .card-body {
+        padding: 1.25rem;
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+    }
+
+    .rel-card-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        margin-bottom: 0.9rem;
+    }
+
+    .rel-card-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 11px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.15rem;
+        flex-shrink: 0;
+    }
+
+    .rel-card-title {
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: #0f172a;
+        margin: 0 0 0.4rem;
+        letter-spacing: -0.015em;
+    }
+
+    .rel-card-desc {
+        font-size: 0.84rem;
+        color: #64748b;
+        line-height: 1.5;
+        margin: 0 0 1rem;
+    }
+
+    .rel-card-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+        margin-top: auto;
+        margin-bottom: 1rem;
+    }
+
+    .rel-card-tags span {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        padding: 0.2rem 0.55rem;
+        border-radius: 999px;
+        background: #f8fafc;
+        border: 1px solid #eef2f7;
+        font-size: 0.72rem;
+        font-weight: 600;
+        color: #475569;
+    }
+
+    .rel-card-tags i {
+        color: #10b981;
+        font-size: 0.65rem;
+    }
+
+    .rel-card-cta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-top: 0.75rem;
+        border-top: 1px solid #f1f5f9;
+        font-size: 0.82rem;
+        font-weight: 700;
+        color: #2563eb;
+    }
+
+    .rel-card-cta i {
+        transition: transform 0.2s ease;
+    }
+
+    .rel-card:hover .rel-card-cta i {
+        transform: translateX(3px);
+    }
+
+    .rel-period-pills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+    }
+</style>
+
 <script>
-    // Quando o modal é aberto, atualiza o texto com o relatório selecionado
+document.addEventListener('DOMContentLoaded', function () {
     const periodModal = document.getElementById('periodModal');
+    const startInput = document.getElementById('startDate');
+    const endInput = document.getElementById('endDate');
+    const summaryText = document.getElementById('periodSummaryText');
+    const modalTitle = document.getElementById('periodModalLabel');
+    const reportText = document.getElementById('selectedReportText');
+    const generateBtn = document.getElementById('generateReport');
+    const periodButtons = document.querySelectorAll('.rel-period-btn');
+
+    let activeReportType = 'financeiro-mensal';
+
+    function formatLocalYmd(dateObj) {
+        const y = dateObj.getFullYear();
+        const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+        const d = String(dateObj.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+    }
+
+    function formatPtDate(ymd) {
+        const parts = String(ymd || '').split('-');
+        if (parts.length !== 3) return ymd;
+        return `${parts[2]}/${parts[1]}/${parts[0]}`;
+    }
+
+    function updateSummary() {
+        if (!summaryText) return;
+        const s = startInput.value;
+        const e = endInput.value;
+        if (!s || !e) {
+            summaryText.textContent = 'Selecione a data inicial e a data final.';
+            return;
+        }
+        const d1 = new Date(s + 'T00:00:00');
+        const d2 = new Date(e + 'T00:00:00');
+        if (d1 > d2) {
+            summaryText.innerHTML = '<span class="text-danger fw-semibold">A data inicial não pode ser maior que a final.</span>';
+            return;
+        }
+        const diffDays = Math.round((d2 - d1) / (1000 * 60 * 60 * 24)) + 1;
+        summaryText.innerHTML = `Intervalo de <strong>${diffDays} ${diffDays === 1 ? 'dia' : 'dias'}</strong> (${formatPtDate(s)} até ${formatPtDate(e)})`;
+    }
+
+    function applyPreset(preset) {
+        const today = new Date();
+        let start = new Date(today);
+        let end = new Date(today);
+
+        if (preset === 'today') {
+            // hoje até hoje
+        } else if (preset === 'this_month') {
+            start = new Date(today.getFullYear(), today.getMonth(), 1);
+        } else if (preset === 'last_month') {
+            start = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+            end = new Date(today.getFullYear(), today.getMonth(), 0);
+        } else {
+            const days = parseInt(preset, 10) || 30;
+            start.setDate(today.getDate() - (days - 1));
+        }
+
+        startInput.value = formatLocalYmd(start);
+        endInput.value = formatLocalYmd(end);
+
+        periodButtons.forEach(btn => {
+            btn.classList.toggle('is-active', btn.dataset.preset === String(preset));
+        });
+        updateSummary();
+    }
+
     if (periodModal) {
         periodModal.addEventListener('show.bs.modal', function (event) {
-            const button = event.relatedTarget;
-            const reportName = button?.getAttribute('data-report');
-            const modalTitle = document.querySelector('#periodModal .modal-title');
-            const reportText = document.querySelector('#selectedReportText');
-            
-            if (reportName && modalTitle && reportText) {
-                modalTitle.textContent = reportName + ' - Selecionar Período';
-                reportText.textContent = reportName;
-                
-                // Define datas padrão (hoje e 30 dias atrás)
-                const endDate = new Date();
-                const startDate = new Date();
-                startDate.setDate(endDate.getDate() - 30);
-                
-                document.getElementById('endDate').valueAsDate = endDate;
-                document.getElementById('startDate').valueAsDate = startDate;
-            }
+            const trigger = event.relatedTarget;
+            const reportName = trigger?.getAttribute('data-report') || 'Relatório';
+            activeReportType = trigger?.getAttribute('data-report-type') || 'financeiro-mensal';
+
+            if (modalTitle) modalTitle.textContent = reportName;
+            if (reportText) reportText.textContent = reportName;
+            applyPreset('30');
         });
     }
-    
-    // Botões de período pré-definido
-    document.querySelectorAll('.period-btn').forEach(button => {
-        button.addEventListener('click', function(e) {
-            e.preventDefault();
-            const days = parseInt(this.getAttribute('data-days'));
-            const endDate = new Date();
-            const startDate = new Date();
-            startDate.setDate(endDate.getDate() - days);
-            
-            // Remove classe active de todos os botões
-            document.querySelectorAll('.period-btn').forEach(btn => btn.classList.remove('active'));
-            // Adiciona ao botão clicado
-            this.classList.add('active');
-            
-            document.getElementById('endDate').valueAsDate = endDate;
-            document.getElementById('startDate').valueAsDate = startDate;
+
+    periodButtons.forEach(btn => {
+        btn.addEventListener('click', function () {
+            applyPreset(this.dataset.preset);
         });
     });
 
-    // Gerar relatório com validação
-    const generateBtn = document.getElementById('generateReport');
+    [startInput, endInput].forEach(inp => {
+        if (inp) {
+            inp.addEventListener('change', function () {
+                periodButtons.forEach(btn => btn.classList.remove('is-active'));
+                updateSummary();
+            });
+        }
+    });
+
+    // Suporte a tecla Enter/Espaço nos cards clicáveis
+    document.querySelectorAll('.rel-card[role="button"]').forEach(card => {
+        card.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                this.click();
+            }
+        });
+    });
+
+    function notificar(tipo, titulo, msg) {
+        if (window.$ && $.notify) {
+            $.notify({ icon: 'fas fa-exclamation-circle', title: titulo, message: msg }, {
+                type: tipo,
+                placement: { from: 'top', align: 'right' },
+                time: 2500
+            });
+        } else {
+            alert(msg);
+        }
+    }
+
     if (generateBtn) {
-        generateBtn.addEventListener('click', function() {
-            const reportName = document.querySelector('#selectedReportText')?.textContent;
-            const startDate = document.getElementById('startDate').value;
-            const endDate = document.getElementById('endDate').value;
-            
-            // Validação
+        generateBtn.addEventListener('click', function () {
+            const startDate = startInput.value;
+            const endDate = endInput.value;
+
             if (!startDate || !endDate) {
-                $.notify({
-                    icon: 'fas fa-calendar-times',
-                    title: 'Atenção',
-                    message: 'Por favor, selecione ambas as datas',
-                },{
-                    type: 'warning',
-                    placement: { from: 'top', align: 'right' },
-                    time: 2000,
-                });
+                notificar('warning', 'Atenção', 'Selecione a data inicial e a data final.');
                 return;
             }
-            
-            if (new Date(startDate) > new Date(endDate)) {
-                $.notify({
-                    icon: 'fas fa-exclamation-circle',
-                    title: 'Data Inválida',
-                    message: 'A data inicial não pode ser maior que a data final',
-                },{
-                    type: 'danger',
-                    placement: { from: 'top', align: 'right' },
-                    time: 2000,
-                });
+            if (new Date(startDate + 'T00:00:00') > new Date(endDate + 'T00:00:00')) {
+                notificar('danger', 'Data inválida', 'A data inicial não pode ser maior que a data final.');
                 return;
             }
-            
-            // Mapeamento dos tipos de relatório
-            const reportMapping = {
-                'Vendas no Periodo': 'financeiro-mensal',
-                'Fluxo de Caixa': 'fluxo-caixa'
-            };
-            
-            const reportType = reportMapping[reportName] || 'default';
-            
-            // Criar parâmetros para URL
+
             const params = new URLSearchParams({
-                tipo: reportType,
+                tipo: activeReportType,
                 start: startDate,
                 end: endDate
             });
-            
-            // Abrir nova aba com relatório
+
             window.open(`relatorios.php?${params.toString()}`, '_blank');
-            
-            // Fechar modal
-            const modal = bootstrap.Modal.getInstance(periodModal);
-            modal?.hide();
+
+            if (window.bootstrap && bootstrap.Modal) {
+                bootstrap.Modal.getInstance(periodModal)?.hide();
+            } else if (window.$) {
+                $('#periodModal').modal('hide');
+            }
         });
     }
+});
 </script>
