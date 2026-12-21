@@ -275,34 +275,44 @@ function buscarConversas()
     function buscarTotalVendasnoPeriodo($dia = null, $mes = null, $ano = null)
     {
         global $pdo;
-    
-        // Se algum parâmetro estiver vazio, usa a data atual
-        if (empty($dia) || empty($mes) || empty($ano))
-        {
-            $data_inicio = date('Y-m-d');
+
+        $where = ["vnd.estornado = 'f'"];
+        $params = [];
+
+        if (!empty($ano)) {
+            $anoInt = (int)$ano;
+            if (!empty($mes)) {
+                $mesInt = max(1, min(12, (int)$mes));
+                if (!empty($dia)) {
+                    $ultimoDiaMes = (int)date('t', strtotime(sprintf('%04d-%02d-01', $anoInt, $mesInt)));
+                    $diaInt = max(1, min($ultimoDiaMes, (int)$dia));
+                    $data_inicio = sprintf('%04d-%02d-%02d', $anoInt, $mesInt, $diaInt);
+                    $data_fim = date('Y-m-d', strtotime($data_inicio . ' +1 day'));
+                } else {
+                    $data_inicio = sprintf('%04d-%02d-01', $anoInt, $mesInt);
+                    $data_fim = date('Y-m-01', strtotime($data_inicio . ' +1 month'));
+                }
+            } else {
+                $data_inicio = sprintf('%04d-01-01', $anoInt);
+                $data_fim = sprintf('%04d-01-01', $anoInt + 1);
+            }
+
+            $where[] = "vnd.data_venda >= :data_inicio";
+            $where[] = "vnd.data_venda < :data_fim";
+            $params[':data_inicio'] = $data_inicio;
+            $params[':data_fim'] = $data_fim;
         }
-        else
-        {
-            // Garante que os valores são numéricos e formata corretamente
-            $dia = str_pad(intval($dia), 2, '0', STR_PAD_LEFT);
-            $mes = str_pad(intval($mes), 2, '0', STR_PAD_LEFT);
-            $data_inicio = "$ano-$mes-$dia";
-        }
-    
-        // Calcula a data final (dia seguinte)
-        $data_fim = date('Y-m-d', strtotime($data_inicio . ' +1 day'));
-    
+
         $query = "
             SELECT COALESCE(SUM(vnd.total * (1 - COALESCE(vnd.desconto, 0) / 100.0)), 0) as total_vendas_periodo
-            FROM vendas vnd 
-            WHERE vnd.data_venda >= :data_inicio 
-            AND estornado = 'f'
-            AND vnd.data_venda < :data_fim
-            ";
-    
+            FROM vendas vnd
+            WHERE " . implode(' AND ', $where) . "
+        ";
+
         $stmt = $pdo->prepare($query);
-        $stmt->bindParam(':data_inicio', $data_inicio);
-        $stmt->bindParam(':data_fim', $data_fim);
+        foreach ($params as $k => $v) {
+            $stmt->bindValue($k, $v);
+        }
         $stmt->execute();
 
         return $stmt->fetchColumn();
@@ -646,29 +656,42 @@ function calcularValorTotalEstoqueRelatorio()
     {
         global $pdo;
 
-        // Garante que os valores são numéricos e formata corretamente
-        $dia = str_pad(intval($dia), 2, '0', STR_PAD_LEFT);
-        $mes = str_pad(intval($mes), 2, '0', STR_PAD_LEFT);
-        $data_inicio = "$ano-$mes-$dia";
-        
-    
-        // Calcula a data final (dia seguinte)
-        $data_fim = date('Y-m-d', strtotime($data_inicio . ' +1 day'));
+        $where = ["estornado = 'f'"];
+        $params = [];
 
+        if (!empty($ano)) {
+            $anoInt = (int)$ano;
+            if (!empty($mes)) {
+                $mesInt = max(1, min(12, (int)$mes));
+                if (!empty($dia)) {
+                    $ultimoDiaMes = (int)date('t', strtotime(sprintf('%04d-%02d-01', $anoInt, $mesInt)));
+                    $diaInt = max(1, min($ultimoDiaMes, (int)$dia));
+                    $data_inicio = sprintf('%04d-%02d-%02d', $anoInt, $mesInt, $diaInt);
+                    $data_fim = date('Y-m-d', strtotime($data_inicio . ' +1 day'));
+                } else {
+                    $data_inicio = sprintf('%04d-%02d-01', $anoInt, $mesInt);
+                    $data_fim = date('Y-m-01', strtotime($data_inicio . ' +1 month'));
+                }
+            } else {
+                $data_inicio = sprintf('%04d-01-01', $anoInt);
+                $data_fim = sprintf('%04d-01-01', $anoInt + 1);
+            }
 
-        $query = "
-            SELECT COUNT(*) FROM vendas
-            WHERE data_venda >= :data_inicio 
-            AND estornado = 'f'
-            AND data_venda < :data_fim
-        ";
+            $where[] = "data_venda >= :data_inicio";
+            $where[] = "data_venda < :data_fim";
+            $params[':data_inicio'] = $data_inicio;
+            $params[':data_fim'] = $data_fim;
+        }
+
+        $query = "SELECT COUNT(*) FROM vendas WHERE " . implode(' AND ', $where);
 
         $stmt = $pdo->prepare($query);
-        $stmt->bindParam(':data_inicio', $data_inicio);
-        $stmt->bindParam(':data_fim', $data_fim);
+        foreach ($params as $k => $v) {
+            $stmt->bindValue($k, $v);
+        }
         $stmt->execute();
 
-        return $stmt->fetchColumn();
+        return (int)$stmt->fetchColumn();
     }
 
     function contarNumeroVendasPeriodo($startData = null, $endData = null)
