@@ -51,13 +51,15 @@
                             </thead>
                             <tbody>
                                 <?php
-                                    $pagina = $_GET['pagina'] ?? 1;
                                     $limite = 10;
+                                    $totalFechamentos = (int)contarFechamentos();
+                                    $totalPaginas = max(1, (int)ceil($totalFechamentos / $limite));
+                                    $pagina = max(1, min($totalPaginas, (int)($_GET['pagina'] ?? 1)));
                                     $offset = ($pagina - 1) * $limite;
-                                    
+
                                     $fechamentos = buscarFechamentos($limite, $offset);
-                                    $totalFechamentos = contarFechamentos();
-                                    $totalPaginas = ceil($totalFechamentos / $limite);
+                                    $registroInicio = $totalFechamentos > 0 ? ($offset + 1) : 0;
+                                    $registroFim = min($offset + $limite, $totalFechamentos);
                     
                                     if ($fechamentos)
                                     {
@@ -102,24 +104,63 @@
                     </div>
                 </div>
                 <?php if ($totalPaginas > 1): ?>
-                    <div class="card-footer">
-                        <ul class="pagination pg-primary mb-0 justify-content-end">
-                            <li class="page-item <?= ($pagina == 1) ? 'disabled' : '' ?>">
-                                <a class="page-link" href="?page=ListarFechamentos&pagina=1" aria-label="Primeira">
-                                    <span aria-hidden="true">&laquo;</span>
-                                </a>
-                            </li>
-                            <?php for ($i = 1; $i <= $totalPaginas; $i++): ?>
-                                <li class="page-item <?= ($pagina == $i) ? 'active' : '' ?>">
-                                    <a class="page-link" href="?page=ListarFechamentos&pagina=<?= $i ?>"><?= $i ?></a>
+                    <?php
+                        $janela = 2;
+                        $inicio = max(2, $pagina - $janela);
+                        $fim = min($totalPaginas - 1, $pagina + $janela);
+
+                        if ($pagina <= 3) {
+                            $fim = min($totalPaginas - 1, 5);
+                        } elseif ($pagina >= $totalPaginas - 2) {
+                            $inicio = max(2, $totalPaginas - 4);
+                        }
+                    ?>
+                    <div class="card-footer d-flex flex-wrap align-items-center justify-content-between gap-2">
+                        <div class="text-muted small">
+                            Mostrando <strong><?= $registroInicio ?>–<?= $registroFim ?></strong> de <strong><?= $totalFechamentos ?></strong> fechamentos
+                            <span class="ms-1">(Página <?= $pagina ?> de <?= $totalPaginas ?>)</span>
+                        </div>
+                        <nav aria-label="Paginação de fechamentos">
+                            <ul class="pagination pg-primary mb-0 flex-wrap justify-content-end">
+                                <li class="page-item <?= ($pagina <= 1) ? 'disabled' : '' ?>">
+                                    <a class="page-link" href="?page=ListarFechamentos&pagina=<?= max(1, $pagina - 1) ?>" aria-label="Anterior" title="Página anterior">
+                                        <span aria-hidden="true">&lsaquo;</span>
+                                    </a>
                                 </li>
-                            <?php endfor; ?>
-                            <li class="page-item <?= ($pagina == $totalPaginas) ? 'disabled' : '' ?>">
-                                <a class="page-link" href="?page=ListarFechamentos&pagina=<?= $totalPaginas ?>" aria-label="Última">
-                                    <span aria-hidden="true">&raquo;</span>
-                                </a>
-                            </li>
-                        </ul>
+
+                                <li class="page-item <?= ($pagina === 1) ? 'active' : '' ?>">
+                                    <a class="page-link" href="?page=ListarFechamentos&pagina=1">1</a>
+                                </li>
+
+                                <?php if ($inicio > 2): ?>
+                                    <li class="page-item disabled">
+                                        <span class="page-link">&hellip;</span>
+                                    </li>
+                                <?php endif; ?>
+
+                                <?php for ($i = $inicio; $i <= $fim; $i++): ?>
+                                    <li class="page-item <?= ($pagina === $i) ? 'active' : '' ?>">
+                                        <a class="page-link" href="?page=ListarFechamentos&pagina=<?= $i ?>"><?= $i ?></a>
+                                    </li>
+                                <?php endfor; ?>
+
+                                <?php if ($fim < $totalPaginas - 1): ?>
+                                    <li class="page-item disabled">
+                                        <span class="page-link">&hellip;</span>
+                                    </li>
+                                <?php endif; ?>
+
+                                <li class="page-item <?= ($pagina === $totalPaginas) ? 'active' : '' ?>">
+                                    <a class="page-link" href="?page=ListarFechamentos&pagina=<?= $totalPaginas ?>"><?= $totalPaginas ?></a>
+                                </li>
+
+                                <li class="page-item <?= ($pagina >= $totalPaginas) ? 'disabled' : '' ?>">
+                                    <a class="page-link" href="?page=ListarFechamentos&pagina=<?= min($totalPaginas, $pagina + 1) ?>" aria-label="Próxima" title="Próxima página">
+                                        <span aria-hidden="true">&rsaquo;</span>
+                                    </a>
+                                </li>
+                            </ul>
+                        </nav>
                     </div>
                 <?php endif; ?>
             </div>
