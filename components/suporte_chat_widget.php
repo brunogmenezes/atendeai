@@ -212,11 +212,12 @@ $pmUsuarioSessaoChave = (string)($_SESSION['user_id'] ?? $_SESSION['username'] ?
   <!-- Mensagens -->
   <div id="pm-view-chat" style="display:none;flex:1;flex-direction:column;min-height:0;">
     <div id="pm-messages" class="pm-chat-body"></div>
+    <div id="pm-chat-err" style="display:none;background:#fef2f2;color:#b91c1c;border-top:1px solid #fecaca;padding:6px 10px;font-size:12px;"></div>
     <form id="pm-chat-form" class="pm-chat-footer">
       <input id="pm-file" type="file" accept="image/*,.pdf" style="display:none;">
       <button id="pm-file-btn" type="button" class="pm-chat-btn-icon" style="color:#475569;" title="Anexar imagem ou PDF"><i class="fas fa-paperclip"></i></button>
       <input id="pm-msg-input" type="text" class="pm-chat-input" placeholder="Digite sua mensagem...">
-      <button type="submit" class="pm-chat-send">Enviar</button>
+      <button id="pm-send-btn" type="submit" class="pm-chat-send">Enviar</button>
     </form>
   </div>
 </div>
@@ -246,8 +247,10 @@ $pmUsuarioSessaoChave = (string)($_SESSION['user_id'] ?? $_SESSION['username'] ?
   const viewChat = document.getElementById('pm-view-chat');
   const convListEl = document.getElementById('pm-conv-list');
   const messagesEl = document.getElementById('pm-messages');
+  const chatErrEl = document.getElementById('pm-chat-err');
   const msgInput = document.getElementById('pm-msg-input');
   const fileInput = document.getElementById('pm-file');
+  const sendBtn = document.getElementById('pm-send-btn');
 
   let open = false;
   let activeConvId = null;
@@ -509,16 +512,35 @@ $pmUsuarioSessaoChave = (string)($_SESSION['user_id'] ?? $_SESSION['username'] ?
     const file = fileInput.files[0];
     if (!text && !file) return;
 
+    chatErrEl.style.display = 'none';
+    sendBtn.disabled = true;
+    sendBtn.textContent = '...';
+
     const fd = new FormData();
     fd.append('acao', 'enviar_mensagem');
     fd.append('conversa_id', String(activeConvId));
     fd.append('conteudo', text);
     if (file) fd.append('anexo', file);
 
-    msgInput.value = '';
-    fileInput.value = '';
-    await fetch(ENDPOINT, { method: 'POST', body: fd });
-    await fetchMensagens(true);
+    try {
+      const r = await fetch(ENDPOINT, { method: 'POST', body: fd });
+      const data = await r.json();
+      if (!r.ok || !data.ok) {
+        chatErrEl.textContent = data.erro || 'Não foi possível enviar a mensagem. Tente novamente.';
+        chatErrEl.style.display = 'block';
+        return;
+      }
+      msgInput.value = '';
+      fileInput.value = '';
+      await fetchMensagens(true);
+    } catch (err) {
+      chatErrEl.textContent = 'Erro de conexão ao enviar mensagem.';
+      chatErrEl.style.display = 'block';
+    } finally {
+      sendBtn.disabled = false;
+      sendBtn.textContent = 'Enviar';
+      msgInput.focus();
+    }
   });
 
   // Checagem inicial não-bloqueante (400ms após abrir a tela) trazendo apenas os chamados deste usuário
