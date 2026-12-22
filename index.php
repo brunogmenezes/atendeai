@@ -166,10 +166,14 @@
                                 <?php if (temPermissao('gerenciar_mensalidade')): ?>
                                     <li class="nav-item active">
                                         <a href="index.php?page=Mensalidade">
-                                            <i class="fas fa-crown text-danger"></i>
-                                            <p>Minha Assinatura</p>
+                                            <i class="fas <?= ($statusAssinatura['situacao'] === 'NAO_VINCULADO' || $statusAssinatura['situacao'] === 'CHAVE_INVALIDA') ? 'fa-key' : 'fa-crown' ?> text-danger"></i>
+                                            <p><?= ($statusAssinatura['situacao'] === 'NAO_VINCULADO') ? 'Ativar Licença' : 'Minha Assinatura' ?></p>
                                             <span class="badge badge-danger">
-                                                <?= ($statusAssinatura['situacao'] === 'CHAVE_INVALIDA') ? 'Chave' : 'Suspensa' ?>
+                                                <?php
+                                                    if ($statusAssinatura['situacao'] === 'NAO_VINCULADO') echo 'Ativar';
+                                                    elseif ($statusAssinatura['situacao'] === 'CHAVE_INVALIDA') echo 'Chave';
+                                                    else echo 'Suspensa';
+                                                ?>
                                             </span>
                                         </a>
                                     </li>
@@ -451,12 +455,16 @@
                                     $active_page = 'Mensalidade';
                                     $page = 'Mensalidade';
                                 } else {
-                                    $tituloBloq = ($statusAssinatura['situacao'] === 'CHAVE_INVALIDA')
-                                        ? 'Licença Inválida ou Revogada'
-                                        : 'Assinatura Temporariamente Suspensa';
+                                    if ($statusAssinatura['situacao'] === 'NAO_VINCULADO') {
+                                        $tituloBloq = 'Sistema Aguardando Ativação';
+                                    } elseif ($statusAssinatura['situacao'] === 'CHAVE_INVALIDA') {
+                                        $tituloBloq = 'Licença Inválida ou Revogada';
+                                    } else {
+                                        $tituloBloq = 'Assinatura Temporariamente Suspensa';
+                                    }
                                     $msgBloq = !empty($statusAssinatura['mensagem'])
                                         ? htmlspecialchars($statusAssinatura['mensagem']) . ' Solicite ao Administrador para regularizar na área Minha Assinatura.'
-                                        : 'O acesso ao sistema foi pausado por pendência na assinatura. Solicite ao Administrador da empresa para regularizar na área Minha Assinatura.';
+                                        : 'O acesso ao sistema está bloqueado até a ativação de uma chave válida. Solicite ao Administrador para regularizar na área Minha Assinatura.';
                                     echo '<div class="card border-danger shadow-sm mt-4"><div class="card-body text-center py-5">';
                                     echo '<i class="fas fa-lock fa-3x text-danger mb-3"></i>';
                                     echo '<h4 class="fw-bold text-danger">' . $tituloBloq . '</h4>';

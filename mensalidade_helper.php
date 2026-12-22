@@ -435,79 +435,9 @@ function obterStatusAssinatura(PDO $pdo, bool $ignorarCache = false): array
         ];
     }
 
-    // Modo legado/local (quando Portal Manager ainda não foi vinculado)
-    $cfg        = obterConfigEfi();
-    $pendencias = verificarPendenciasEfi();
-
-    if (!mensalidadeTabelasExistem($pdo)) {
-        return [
-            'modo'               => 'local',
-            'pm_configurado'     => false,
-            'pm_origem'          => 'nenhuma',
-            'pm_url'             => $pmCfg['api_url'],
-            'pm_key_mascarada'   => '',
-            'pm_tem_arquivo'     => false,
-            'pm_cache_fallback'  => false,
-            'pm_erro_conexao'    => false,
-            'migrado'            => false,
-            'sistema_nome'       => '',
-            'plano_nome'         => $cfg['plano_padrao'],
-            'valor_mensal'       => $cfg['valor_padrao'],
-            'dia_vencimento'     => (int)date('d'),
-            'proximo_vencimento' => date('Y-m-d', strtotime('+30 days')),
-            'dias_tolerancia'    => $cfg['dias_tolerancia'],
-            'dias_restantes'     => 30,
-            'dias_atraso'        => 0,
-            'dias_ate_bloqueio'  => $cfg['dias_tolerancia'],
-            'situacao'           => 'NAO_VINCULADO',
-            'status_db'          => 'PENDENTE',
-            'bloqueado'          => false,
-            'mensagem'           => 'Informe a chave da assinatura gerada no Portal Manager para vincular e validar sua licença.',
-            'suporte_nao_lidas'  => 0,
-            'ambiente'           => $cfg['ambiente'],
-            'efi_configurado'    => empty($pendencias),
-            'efi_pendencias'     => $pendencias,
-        ];
-    }
-
-    $row      = obterOuCriarConfigAssinatura($pdo);
-    $hoje     = new DateTimeImmutable('today');
-    $venc     = new DateTimeImmutable($row['proximo_vencimento']);
-    $diffDays = (int)$hoje->diff($venc)->format('%r%a');
-
-    $diasTolerancia = max(0, (int)($row['dias_tolerancia'] ?? $cfg['dias_tolerancia']));
-    $diasAviso      = max(1, (int)$cfg['dias_aviso']);
-    $statusDb       = strtoupper((string)($row['status'] ?? 'ATIVA'));
-
-    $diasAtraso      = $diffDays < 0 ? abs($diffDays) : 0;
-    $diasAteBloqueio = max(0, $diasTolerancia - $diasAtraso);
-    $bloqueado       = false;
-    $situacao        = 'ATIVA';
-
-    if ($statusDb === 'ISENTA') {
-        $situacao  = 'ISENTA';
-        $bloqueado = false;
-    } elseif ($statusDb === 'SUSPENSA') {
-        $situacao  = 'BLOQUEADA';
-        $bloqueado = true;
-    } elseif ($diffDays < 0) {
-        if ($diasAtraso > $diasTolerancia) {
-            $situacao  = 'BLOQUEADA';
-            $bloqueado = true;
-        } else {
-            $situacao  = 'TOLERANCIA';
-            $bloqueado = false;
-        }
-    } elseif ($diffDays <= $diasAviso) {
-        $situacao  = 'AVISO_VENCIMENTO';
-        $bloqueado = false;
-    } else {
-        $situacao  = 'ATIVA';
-        $bloqueado = false;
-    }
-
+    // Sem chave de licença ativada -> bloqueia todas as funções e exige ativação pelo Portal Manager
     return [
-        'modo'               => 'local',
+        'modo'               => 'portal_manager',
         'pm_configurado'     => false,
         'pm_origem'          => 'nenhuma',
         'pm_url'             => $pmCfg['api_url'],
@@ -515,25 +445,25 @@ function obterStatusAssinatura(PDO $pdo, bool $ignorarCache = false): array
         'pm_tem_arquivo'     => false,
         'pm_cache_fallback'  => false,
         'pm_erro_conexao'    => false,
-        'migrado'            => true,
-        'id'                 => (int)$row['id'],
+        'migrado'            => false,
+        'id'                 => 0,
         'sistema_nome'       => '',
-        'plano_nome'         => (string)$row['plano_nome'],
-        'valor_mensal'       => (float)$row['valor_mensal'],
-        'dia_vencimento'     => (int)$row['dia_vencimento'],
-        'proximo_vencimento' => (string)$row['proximo_vencimento'],
-        'dias_tolerancia'    => $diasTolerancia,
-        'dias_restantes'     => $diffDays,
-        'dias_atraso'        => $diasAtraso,
-        'dias_ate_bloqueio'  => $diasAteBloqueio,
-        'situacao'           => $situacao,
-        'status_db'          => $statusDb,
-        'bloqueado'          => $bloqueado,
-        'mensagem'           => '',
+        'plano_nome'         => 'Licença não ativada',
+        'valor_mensal'       => 0.0,
+        'dia_vencimento'     => 10,
+        'proximo_vencimento' => date('Y-m-d'),
+        'dias_tolerancia'    => 0,
+        'dias_restantes'     => 0,
+        'dias_atraso'        => 0,
+        'dias_ate_bloqueio'  => 0,
+        'situacao'           => 'NAO_VINCULADO',
+        'status_db'          => 'NAO_ATIVADO',
+        'bloqueado'          => true,
+        'mensagem'           => 'Nenhuma chave de licença ativada. Informe a chave gerada no Portal Manager para liberar o sistema.',
         'suporte_nao_lidas'  => 0,
-        'ambiente'           => $cfg['ambiente'],
-        'efi_configurado'    => empty($pendencias),
-        'efi_pendencias'     => $pendencias,
+        'ambiente'           => 'producao',
+        'efi_configurado'    => false,
+        'efi_pendencias'     => [],
     ];
 }
 

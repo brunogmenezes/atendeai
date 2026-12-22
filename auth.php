@@ -30,6 +30,55 @@ function verificarSessao() {
             exit();
         }
     }
+
+    // Bloqueia endpoints e ações diretas quando não houver chave ativada ou a licença estiver bloqueada
+    $scriptAtual = basename($_SERVER['PHP_SELF'] ?? '');
+    $scriptsPermitidosBloqueado = [
+        'index.php',
+        'login.php',
+        'logout.php',
+        'pageMensalidade.php',
+        'endpoint_mensalidade.php',
+        'endpoint_suporte_manager.php',
+        'alterarSenha.php',
+        'catalogo.php',
+        'webhook_efi.php',
+    ];
+
+    if (!in_array($scriptAtual, $scriptsPermitidosBloqueado, true)) {
+        global $pdo;
+        if (!isset($pdo) && file_exists(__DIR__ . '/config.php')) {
+            require_once __DIR__ . '/config.php';
+        }
+        if (isset($pdo) && file_exists(__DIR__ . '/mensalidade_helper.php')) {
+            require_once __DIR__ . '/mensalidade_helper.php';
+            $statusLic = obterStatusAssinatura($pdo);
+            if (!empty($statusLic['bloqueado'])) {
+                $accept = strtolower((string)($_SERVER['HTTP_ACCEPT'] ?? ''));
+                $xhr    = strtolower((string)($_SERVER['HTTP_X_REQUESTED_WITH'] ?? ''));
+                $ehAjax = (strpos($accept, 'application/json') !== false)
+                    || ($xhr === 'xmlhttprequest')
+                    || (strpos($scriptAtual, 'endpoint') === 0)
+                    || (strpos($scriptAtual, 'buscar') === 0)
+                    || (strpos($scriptAtual, 'finalizar_') === 0);
+
+                if ($ehAjax) {
+                    http_response_code(403);
+                    header('Content-Type: application/json; charset=utf-8');
+                    echo json_encode([
+                        'ok'      => false,
+                        'success' => false,
+                        'erro'    => $statusLic['mensagem'] ?: 'Sistema bloqueado. Ative a chave de licença em Minha Assinatura.',
+                        'message' => $statusLic['mensagem'] ?: 'Sistema bloqueado. Ative a chave de licença em Minha Assinatura.',
+                    ], JSON_UNESCAPED_UNICODE);
+                    exit();
+                }
+
+                header('Location: index.php?page=Mensalidade');
+                exit();
+            }
+        }
+    }
 }
 
 /**

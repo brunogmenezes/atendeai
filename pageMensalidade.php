@@ -13,11 +13,11 @@ if (!temPermissao('gerenciar_mensalidade')) {
 $assinatura = (isset($statusAssinatura) && is_array($statusAssinatura))
     ? $statusAssinatura
     : obterStatusAssinatura($pdo, true);
-$historico  = listarHistoricoMensalidades($pdo, 50);
-$usandoPm   = (($assinatura['modo'] ?? 'local') === 'portal_manager');
-$pmConfig   = !empty($assinatura['pm_configurado']);
+$usandoPm      = (($assinatura['modo'] ?? 'local') === 'portal_manager');
+$pmConfig      = !empty($assinatura['pm_configurado']);
 $chaveInvalida = (($assinatura['situacao'] ?? '') === 'CHAVE_INVALIDA');
 $precisaAtivar = (!$pmConfig || $chaveInvalida);
+$historico     = $precisaAtivar ? [] : listarHistoricoMensalidades($pdo, 50);
 
 // Buscar cobrança pendente ativa (se houver) e totais pagos
 $cobrancaAtiva = null;
@@ -331,10 +331,12 @@ if ($chaveInvalida) {
     <div class="exec-header">
         <div>
             <h1 class="exec-header-title">
-                <i class="fas fa-crown text-primary me-2"></i>Minha Assinatura
+                <i class="fas <?= $precisaAtivar ? 'fa-key text-danger' : 'fa-crown text-primary' ?> me-2"></i><?= $precisaAtivar ? 'Ativação do Sistema' : 'Minha Assinatura' ?>
             </h1>
             <p class="exec-header-subtitle">
-                Validação de licença via Portal Manager, renovação instantânea por Pix e histórico de faturas.
+                <?= $precisaAtivar
+                    ? 'Informe uma chave de licença válida do Portal Manager para desbloquear todas as funções do AtendeAí.'
+                    : 'Validação de licença via Portal Manager, renovação instantânea por Pix e histórico de faturas.' ?>
             </p>
         </div>
         <div class="d-flex flex-wrap align-items-center gap-2">
@@ -374,17 +376,25 @@ if ($chaveInvalida) {
             <i class="fas fa-lock fa-lg mt-1"></i>
             <div>
                 <div class="fw-bold">
-                    <?= $chaveInvalida ? 'Sistema bloqueado: Chave de licença inválida ou revogada' : 'Sistema temporariamente bloqueado' ?>
+                    <?php
+                        if (($assinatura['situacao'] ?? '') === 'NAO_VINCULADO') {
+                            echo 'Sistema bloqueado: Chave de licença não ativada';
+                        } elseif ($chaveInvalida) {
+                            echo 'Sistema bloqueado: Chave de licença inválida ou revogada';
+                        } else {
+                            echo 'Sistema temporariamente bloqueado';
+                        }
+                    ?>
                 </div>
                 <div class="small">
-                    Os demais módulos (PDV, Dashboard, Vendas, Estoque e Financeiro) estão pausados até a regularização da assinatura.
-                    <?= !empty($assinatura['mensagem']) ? '<strong>Motivo:</strong> ' . htmlspecialchars((string)$assinatura['mensagem']) : '' ?>
+                    Todas as funções (PDV, Dashboard, Vendas, Estoque, Clientes e Financeiro) estão bloqueadas até que uma chave válida esteja ativa e regularizada.
+                    <?= !empty($assinatura['mensagem']) ? '<br><strong>Detalhes:</strong> ' . htmlspecialchars((string)$assinatura['mensagem']) : '' ?>
                 </div>
             </div>
         </div>
     <?php endif; ?>
 
-    <!-- Card de Ativação de Chave (destacado quando ainda não vinculado ou quando a chave foi revogada) -->
+    <!-- Card de Ativação de Chave (quando não há chave ativada ou a chave foi revogada, exibe SOMENTE a tela de ativação) -->
     <?php if ($precisaAtivar): ?>
         <div class="card ass-key-card <?= $chaveInvalida ? 'ass-key-card--alert' : 'ass-key-card--setup' ?> mb-4">
             <div class="card-body p-3 p-md-4">
@@ -399,7 +409,7 @@ if ($chaveInvalida) {
                         <p class="text-muted small mb-0">
                             <?= $chaveInvalida
                                 ? 'A chave vinculada anteriormente não foi aceita pelo Portal Manager. Cole a nova chave abaixo para liberar o sistema.'
-                                : 'Cole abaixo a chave (API Key) gerada para este cliente no Portal Manager. A validação é feita na hora e o sistema fica sincronizado automaticamente.' ?>
+                                : 'Cole abaixo a chave (API Key) gerada para este cliente no Portal Manager. A validação é feita na hora e o sistema é desbloqueado imediatamente.' ?>
                         </p>
                     </div>
                 </div>
@@ -416,6 +426,7 @@ if ($chaveInvalida) {
                                placeholder="Cole aqui a chave (ex: pm_live_...)"
                                autocomplete="off"
                                spellcheck="false"
+                               autofocus
                                required>
                     </div>
                     <div class="col-12 col-lg-4 d-grid">
@@ -445,7 +456,46 @@ if ($chaveInvalida) {
                 <div id="feedbackAtivacaoInline" class="mt-3 d-none"></div>
             </div>
         </div>
-    <?php endif; ?>
+
+        <div class="row g-3">
+            <div class="col-12 col-md-4">
+                <div class="card kpi-card">
+                    <div class="card-body">
+                        <div class="kpi-top">
+                            <span class="kpi-label">Passo 1</span>
+                            <span class="kpi-icon-badge kpi-icon--blue"><i class="fas fa-key"></i></span>
+                        </div>
+                        <div class="fw-bold text-dark mb-1">Obtenha sua chave</div>
+                        <p class="small text-muted mb-0">Solicite ou copie a chave <code>pm_live_...</code> gerada no Portal Manager para esta empresa.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-md-4">
+                <div class="card kpi-card">
+                    <div class="card-body">
+                        <div class="kpi-top">
+                            <span class="kpi-label">Passo 2</span>
+                            <span class="kpi-icon-badge kpi-icon--purple"><i class="fas fa-shield-alt"></i></span>
+                        </div>
+                        <div class="fw-bold text-dark mb-1">Valide online</div>
+                        <p class="small text-muted mb-0">Cole a chave no campo acima e clique em <strong>Validar e Ativar Chave</strong>.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-md-4">
+                <div class="card kpi-card">
+                    <div class="card-body">
+                        <div class="kpi-top">
+                            <span class="kpi-label">Passo 3</span>
+                            <span class="kpi-icon-badge kpi-icon--green"><i class="fas fa-unlock"></i></span>
+                        </div>
+                        <div class="fw-bold text-dark mb-1">Acesso liberado</div>
+                        <p class="small text-muted mb-0">Assim que confirmada, todas as telas do sistema são desbloqueadas automaticamente.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    <?php else: ?>
 
     <!-- Hero Status da Assinatura -->
     <?php
@@ -777,6 +827,7 @@ if ($chaveInvalida) {
             <?php endif; ?>
         </div>
     </div>
+    <?php endif; ?>
 </div>
 
 <!-- Modal Trocar / Gerenciar Chave do Portal Manager -->
@@ -807,20 +858,11 @@ if ($chaveInvalida) {
                     </div>
                     <div id="feedbackTrocarChaveModal" class="mt-3 d-none"></div>
                 </div>
-                <div class="modal-footer border-top d-flex justify-content-between">
-                    <div>
-                        <?php if (($assinatura['pm_origem'] ?? '') === 'banco'): ?>
-                            <button type="button" class="btn btn-outline-danger btn-sm" id="btnRemoverChaveBanco">
-                                <i class="fas fa-unlink me-1"></i>Desconectar
-                            </button>
-                        <?php endif; ?>
-                    </div>
-                    <div class="d-flex gap-2">
-                        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button>
-                        <button type="submit" class="btn btn-primary fw-bold" id="btnSalvarChaveModal">
-                            <i class="fas fa-check me-1"></i>Validar e Salvar
-                        </button>
-                    </div>
+                <div class="modal-footer border-top d-flex justify-content-end gap-2">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary fw-bold" id="btnSalvarChaveModal">
+                        <i class="fas fa-check me-1"></i>Validar e Salvar
+                    </button>
                 </div>
             </form>
         </div>
