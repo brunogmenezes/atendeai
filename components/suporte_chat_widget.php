@@ -3,6 +3,7 @@
  * components/suporte_chat_widget.php
  * Widget flutuante de Chat de Suporte conectado ao Portal Manager via endpoint_suporte_manager.php.
  */
+$pmSuporteNaoLidasInicial = (int)($statusAssinatura['suporte_nao_lidas'] ?? 0);
 ?>
 <style>
   #pm-chat-fab {
@@ -83,7 +84,9 @@
 
 <button id="pm-chat-fab" type="button" title="Suporte Online" aria-label="Abrir chat de suporte">
   <i class="fas fa-headset"></i>
-  <span id="pm-chat-badge">0</span>
+  <span id="pm-chat-badge" style="display:<?= $pmSuporteNaoLidasInicial > 0 ? 'flex' : 'none' ?>;">
+    <?= $pmSuporteNaoLidasInicial > 99 ? '99+' : $pmSuporteNaoLidasInicial ?>
+  </span>
 </button>
 
 <div id="pm-chat-box" role="dialog" aria-label="Suporte Online">
@@ -312,13 +315,19 @@
     await fetchMensagens(true);
   });
 
-  fetchConversas();
+  // Evita requisição imediata no carregamento da página (badge inicial já veio da licença).
+  // Com o chat aberto: atualiza a cada 5s; com o chat fechado: checa a cada 45s (e pausa com aba oculta).
+  let ultimoCheckFechado = Date.now();
   setInterval(function () {
+    if (document.hidden) return;
     if (open && activeConvId) {
       fetchMensagens(false);
-    } else {
+    } else if (open) {
+      fetchConversas();
+    } else if (Date.now() - ultimoCheckFechado >= 45000) {
+      ultimoCheckFechado = Date.now();
       fetchConversas();
     }
-  }, 6000);
+  }, 5000);
 })();
 </script>

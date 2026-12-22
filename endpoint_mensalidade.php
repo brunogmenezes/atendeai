@@ -29,6 +29,12 @@ if (!temPermissao('gerenciar_mensalidade')) {
     exit;
 }
 
+$usuarioIdSessao = (int)$_SESSION['user_id'];
+// Libera lock da sessão antes das chamadas externas (Portal Manager / Efí)
+if (session_status() === PHP_SESSION_ACTIVE) {
+    session_write_close();
+}
+
 $acao     = $_POST['acao'] ?? $_GET['acao'] ?? '';
 $pmClient = criarClientePortalManager($pdo);
 $usandoPm = ($pmClient !== null && $pmClient->estaConfigurado());

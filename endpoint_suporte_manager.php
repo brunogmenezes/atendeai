@@ -17,6 +17,15 @@ if (empty($_SESSION['loggedin'])) {
     exit;
 }
 
+$acao         = $_POST['acao'] ?? $_GET['acao'] ?? '';
+$usuarioNome  = (string)($_SESSION['user_name'] ?? $_SESSION['username'] ?? $_SESSION['nome'] ?? 'Usuário');
+$usuarioEmail = isset($_SESSION['user_email']) ? (string)$_SESSION['user_email'] : null;
+
+// Libera o lock da sessão antes da chamada cURL ao Portal Manager para nunca travar cliques em outras páginas
+if (session_status() === PHP_SESSION_ACTIVE) {
+    session_write_close();
+}
+
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/mensalidade_helper.php';
 
@@ -26,10 +35,6 @@ if (!$client || !$client->estaConfigurado()) {
     echo json_encode(['ok' => false, 'erro' => 'Integração com o Portal Manager não configurada.']);
     exit;
 }
-
-$acao         = $_POST['acao'] ?? $_GET['acao'] ?? '';
-$usuarioNome  = (string)($_SESSION['user_name'] ?? $_SESSION['username'] ?? $_SESSION['nome'] ?? 'Usuário');
-$usuarioEmail = isset($_SESSION['user_email']) ? (string)$_SESSION['user_email'] : null;
 
 try {
     switch ($acao) {

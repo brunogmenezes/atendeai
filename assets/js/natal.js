@@ -15,6 +15,8 @@
     var flakes = [];
     var rafId = null;
     var isRunning = false;
+    var lastFrameTime = 0;
+    var FRAME_INTERVAL = 42; // ~24 FPS (suave e ~60% menos CPU/GPU)
 
     function isEnabled() {
         try {
@@ -96,12 +98,17 @@
         }
     }
 
-    function drawSnow() {
+    function drawSnow(now) {
         if (!isRunning || !ctx || !canvasEl) return;
         if (document.hidden) {
             rafId = requestAnimationFrame(drawSnow);
             return;
         }
+        if (now && lastFrameTime && (now - lastFrameTime) < FRAME_INTERVAL) {
+            rafId = requestAnimationFrame(drawSnow);
+            return;
+        }
+        lastFrameTime = now || 0;
 
         var w = canvasEl.width;
         var h = canvasEl.height;

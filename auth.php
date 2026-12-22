@@ -79,6 +79,26 @@ function verificarSessao() {
             }
         }
     }
+
+    // Libera o lock do arquivo de sessão em endpoints AJAX somente-leitura para não travar a navegação paralela
+    $endpointsSomenteLeitura = [
+        'endpointDiasVendas.php',
+        'endpointFinanceiro.php',
+        'endpointProdutosMaisVendidos.php',
+        'endpointTipoAtendimento.php',
+        'endpointTiposdePagamentos.php',
+        'endpointVendasPorHora.php',
+        'endpoint.php',
+        'buscarProduto.php',
+        'buscar_produtos.php',
+        'buscar_itens_compra.php',
+        'buscar_historico_custo.php',
+        'buscarImagem.php',
+        'buscarConversas.php',
+    ];
+    if (in_array($scriptAtual, $endpointsSomenteLeitura, true) && session_status() === PHP_SESSION_ACTIVE) {
+        session_write_close();
+    }
 }
 
 /**

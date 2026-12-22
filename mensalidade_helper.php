@@ -52,9 +52,15 @@ function garantirTabelaPortalManager(PDO $pdo): bool
  * Resolve a configuração do Portal Manager:
  * Prioridade 1: chave salva pela tela "Minha Assinatura" (tabela portal_manager_config)
  * Prioridade 2: arquivo config_manager.php (provisionamento automático ou manual)
+ * Evita executar DDL (CREATE TABLE IF NOT EXISTS) a cada requisição.
  */
-function obterConfigPortalManager(PDO $pdo): array
+function obterConfigPortalManager(PDO $pdo, bool $forcarRecarga = false): array
 {
+    static $cacheReq = null;
+    if (!$forcarRecarga && $cacheReq !== null) {
+        return $cacheReq;
+    }
+
     $urlPadrao = (defined('MANAGER_API_URL') && trim((string)MANAGER_API_URL) !== '')
         ? rtrim(trim((string)MANAGER_API_URL), '/')
         : PORTAL_MANAGER_DEFAULT_URL;
@@ -63,30 +69,34 @@ function obterConfigPortalManager(PDO $pdo): array
         ? trim((string)MANAGER_API_KEY)
         : '';
 
-    // Prioridade 1: Banco de dados
-    if (garantirTabelaPortalManager($pdo)) {
-        try {
-            $stmt = $pdo->query("SELECT api_url, api_key, sistema_nome, atualizado_em FROM portal_manager_config ORDER BY id DESC LIMIT 1");
-            $row  = $stmt->fetch(PDO::FETCH_ASSOC);
-            if ($row && trim((string)$row['api_key']) !== '') {
-                return [
-                    'configurado'   => true,
-                    'origem'        => 'banco',
-                    'api_url'       => rtrim(trim((string)($row['api_url'] ?: $urlPadrao)), '/'),
-                    'api_key'       => trim((string)$row['api_key']),
-                    'sistema_nome'  => $row['sistema_nome'] ?? null,
-                    'atualizado_em' => $row['atualizado_em'] ?? null,
-                    'tem_arquivo'   => $keyArquivo !== '',
-                ];
-            }
-        } catch (Throwable $e) {
-            // Segue para fallback de arquivo
+    // Prioridade 1: Banco de dados (consulta leve direta, sem rodar DDL por requisição)
+    try {
+        $stmt = $pdo->query("SELECT api_url, api_key, sistema_nome, atualizado_em FROM portal_manager_config ORDER BY id DESC LIMIT 1");
+        $row  = $stmt->fetch(PDO::FETCH_ASSOC);
+        if ($row && trim((string)$row['api_key']) !== '') {
+            $cacheReq = [
+                'configurado'   => true,
+                'origem'        => 'banco',
+                'api_url'       => rtrim(trim((string)($row['api_url'] ?: $urlPadrao)), '/'),
+                'api_key'       => trim((string)$row['api_key']),
+                'sistema_nome'  => $row['sistema_nome'] ?? null,
+                'atualizado_em' => $row['atualizado_em'] ?? null,
+                'tem_arquivo'   => $keyArquivo !== '',
+            ];
+            return $cacheReq;
         }
+    } catch (PDOException $e) {
+        // Se a tabela ainda não existir (42P01), cria uma única vez
+        if ((string)$e->getCode() === '42P01') {
+            garantirTabelaPortalManager($pdo);
+        }
+    } catch (Throwable $e) {
+        // Segue para fallback de arquivo
     }
 
     // Prioridade 2: config_manager.php
     if ($keyArquivo !== '') {
-        return [
+        $cacheReq = [
             'configurado'   => true,
             'origem'        => 'arquivo',
             'api_url'       => $urlPadrao,
@@ -95,9 +105,10 @@ function obterConfigPortalManager(PDO $pdo): array
             'atualizado_em' => null,
             'tem_arquivo'   => true,
         ];
+        return $cacheReq;
     }
 
-    return [
+    $cacheReq = [
         'configurado'   => false,
         'origem'        => 'nenhuma',
         'api_url'       => $urlPadrao,
@@ -106,18 +117,20 @@ function obterConfigPortalManager(PDO $pdo): array
         'atualizado_em' => null,
         'tem_arquivo'   => false,
     ];
+    return $cacheReq;
 }
 
 /**
- * Define o TTL do cache de licença: 5s para conexão local (127.0.0.1/localhost) e 15s para remota.
+ * Define o TTL do cache de licença: 30s para conexão local (127.0.0.1/localhost) e 45s para remota.
+ * A tela Minha Assinatura sempre consulta ao vivo (ignora cache).
  */
 function resolverTtlCachePortalManager(string $apiUrl): int
 {
     $host = strtolower((string)(parse_url($apiUrl, PHP_URL_HOST) ?? ''));
     if ($host === '127.0.0.1' || $host === 'localhost' || $host === '::1') {
-        return 5;
+        return 30;
     }
-    return 15;
+    return 45;
 }
 
 /**
@@ -167,6 +180,7 @@ function salvarConfigPortalManager(PDO $pdo, string $apiUrl, string $apiKey, ?st
             ':nome' => $sistemaNome,
         ]);
         $pdo->commit();
+        obterConfigPortalManager($pdo, true);
     } catch (Throwable $e) {
         if ($pdo->inTransaction()) {
             $pdo->rollBack();
@@ -186,6 +200,7 @@ function removerConfigPortalManager(PDO $pdo): void
     }
     if (garantirTabelaPortalManager($pdo)) {
         $pdo->exec("DELETE FROM portal_manager_config");
+        obterConfigPortalManager($pdo, true);
     }
 }
 
@@ -359,7 +374,12 @@ function mapearLicencaPortalManager(array $res, array $pmCfg, PortalManagerClien
  */
 function obterStatusAssinatura(PDO $pdo, bool $ignorarCache = false): array
 {
-    $pmCfg = obterConfigPortalManager($pdo);
+    static $statusReqCache = null;
+    if (!$ignorarCache && $statusReqCache !== null) {
+        return $statusReqCache;
+    }
+
+    $pmCfg = obterConfigPortalManager($pdo, $ignorarCache);
 
     if ($pmCfg['configurado'] && class_exists('PortalManagerClient')) {
         $ttl    = resolverTtlCachePortalManager($pmCfg['api_url']);
@@ -367,7 +387,8 @@ function obterStatusAssinatura(PDO $pdo, bool $ignorarCache = false): array
         $res    = $client->consultarLicenca($ignorarCache);
 
         if (!empty($res['ok']) && !empty($res['licenca'])) {
-            return mapearLicencaPortalManager($res, $pmCfg, $client);
+            $statusReqCache = mapearLicencaPortalManager($res, $pmCfg, $client);
+            return $statusReqCache;
         }
 
         // Chave revogada ou inválida (HTTP 401/403) -> bloqueia até informar uma chave válida

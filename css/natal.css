@@ -79,11 +79,9 @@
 @keyframes natal-twinkle {
     0%, 100% {
         opacity: 0.95;
-        filter: brightness(1.1);
     }
     50% {
-        opacity: 0.38;
-        filter: brightness(0.75);
+        opacity: 0.35;
     }
 }
 

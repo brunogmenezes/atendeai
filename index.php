@@ -46,15 +46,18 @@
         <!-- Fonts and icons -->
         <script src="assets/js/plugin/webfont/webfont.min.js"></script>
 
-        <!-- Chart JS & Plugins -->
+        <?php if (in_array($page, ['Dashboard', 'ListarFinanceiro', 'ListarProdutos'], true)): ?>
+        <!-- Chart JS & Plugins (carregado apenas nas páginas com gráficos) -->
         <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+        <?php if ($page === 'Dashboard'): ?>
         <script src="https://cdn.jsdelivr.net/npm/chartjs-chart-matrix@2.0.1/dist/chartjs-chart-matrix.min.js"></script>
+        <?php endif; ?>
         <script>
-            // Shim para compatibilidade com scripts que esperam Chart.instances (comportamento do v2)
             if (window.Chart && !Chart.instances) {
                 Chart.instances = {};
             }
         </script>
+        <?php endif; ?>
 
         <script>
             WebFont.load(
@@ -688,14 +691,7 @@
 
         <!-- jQuery Scrollbar -->
         <script src="assets/js/plugin/jquery-scrollbar/jquery.scrollbar.min.js"></script>
-
-        <!-- jQuery Sparkline -->
-        <script src="assets/js/plugin/jquery.sparkline/jquery.sparkline.min.js"></script>
-        <script src="assets/js/plugin/chart-circle/circles.min.js"></script>
-        <script src="assets/js/plugin/datatables/datatables.min.js"></script>
         <script src="assets/js/plugin/bootstrap-notify/bootstrap-notify.min.js"></script>
-        <script src="assets/js/plugin/jsvectormap/jsvectormap.min.js"></script>
-        <script src="assets/js/plugin/jsvectormap/world-merc.js"></script>
         <script src="assets/js/plugin/sweetalert/sweetalert.min.js"></script>
         <script src="assets/js/kaiadmin.min.js"></script>
         <script src="assets/js/natal.js" defer></script>
