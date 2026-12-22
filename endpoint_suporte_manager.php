@@ -18,6 +18,7 @@ if (empty($_SESSION['loggedin'])) {
 }
 
 $acao         = $_POST['acao'] ?? $_GET['acao'] ?? '';
+$usuarioId    = isset($_SESSION['user_id']) ? (string)$_SESSION['user_id'] : '';
 $usuarioNome  = (string)($_SESSION['user_name'] ?? $_SESSION['username'] ?? $_SESSION['nome'] ?? 'Usuário');
 $usuarioEmail = isset($_SESSION['user_email']) ? (string)$_SESSION['user_email'] : null;
 
@@ -39,7 +40,7 @@ if (!$client || !$client->estaConfigurado()) {
 try {
     switch ($acao) {
         case 'listar_conversas': {
-            $res = $client->listarConversasSuporte();
+            $res = $client->listarConversasSuporte($usuarioId, $usuarioNome);
             unset($res['_http_code']);
             echo json_encode($res);
             exit;
@@ -48,7 +49,7 @@ try {
         case 'criar_conversa': {
             $assunto  = trim((string)($_POST['assunto'] ?? 'Suporte'));
             $mensagem = trim((string)($_POST['mensagem'] ?? ''));
-            $res      = $client->criarConversaSuporte($assunto, $mensagem, $usuarioNome, $usuarioEmail);
+            $res      = $client->criarConversaSuporte($assunto, $mensagem, $usuarioNome, $usuarioEmail, $usuarioId);
             unset($res['_http_code']);
             echo json_encode($res);
             exit;
@@ -56,7 +57,7 @@ try {
 
         case 'listar_mensagens': {
             $conversaId = (int)($_GET['conversa_id'] ?? 0);
-            $res        = $client->listarMensagensSuporte($conversaId);
+            $res        = $client->listarMensagensSuporte($conversaId, $usuarioId, $usuarioNome);
             unset($res['_http_code']);
             echo json_encode($res);
             exit;
@@ -68,7 +69,7 @@ try {
             $arquivo    = isset($_FILES['anexo']) && ($_FILES['anexo']['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_OK
                 ? $_FILES['anexo']
                 : null;
-            $res = $client->enviarMensagemSuporte($conversaId, $conteudo, $usuarioNome, $arquivo);
+            $res = $client->enviarMensagemSuporte($conversaId, $conteudo, $usuarioNome, $arquivo, $usuarioId);
             unset($res['_http_code']);
             echo json_encode($res);
             exit;

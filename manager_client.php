@@ -142,28 +142,54 @@ class PortalManagerClient
         return $this->requestJson('GET', '/api/v1/pagamentos/pix/' . rawurlencode($txid));
     }
 
-    public function listarConversasSuporte(): array
+    public function listarConversasSuporte(?string $usuarioId = null, ?string $usuarioNome = null): array
     {
-        return $this->requestJson('GET', '/api/v1/suporte/conversas');
+        $qs = [];
+        if ($usuarioId !== null && trim($usuarioId) !== '') {
+            $qs['usuario_id'] = trim($usuarioId);
+        }
+        if ($usuarioNome !== null && trim($usuarioNome) !== '') {
+            $qs['usuario_nome'] = trim($usuarioNome);
+        }
+        $path = '/api/v1/suporte/conversas' . (!empty($qs) ? ('?' . http_build_query($qs)) : '');
+        return $this->requestJson('GET', $path);
     }
 
-    public function criarConversaSuporte(string $assunto, string $mensagem, string $usuarioNome, ?string $usuarioEmail = null): array
-    {
+    public function criarConversaSuporte(
+        string $assunto,
+        string $mensagem,
+        string $usuarioNome,
+        ?string $usuarioEmail = null,
+        ?string $usuarioId = null
+    ): array {
         return $this->requestJson('POST', '/api/v1/suporte/conversas', [
             'assunto'       => $assunto,
             'mensagem'      => $mensagem,
+            'usuario_id'    => $usuarioId,
             'usuario_nome'  => $usuarioNome,
             'usuario_email' => $usuarioEmail,
         ]);
     }
 
-    public function listarMensagensSuporte(int $conversaId): array
+    public function listarMensagensSuporte(int $conversaId, ?string $usuarioId = null, ?string $usuarioNome = null): array
     {
-        return $this->requestJson('GET', '/api/v1/suporte/mensagens?conversa_id=' . $conversaId);
+        $qs = ['conversa_id' => $conversaId];
+        if ($usuarioId !== null && trim($usuarioId) !== '') {
+            $qs['usuario_id'] = trim($usuarioId);
+        }
+        if ($usuarioNome !== null && trim($usuarioNome) !== '') {
+            $qs['usuario_nome'] = trim($usuarioNome);
+        }
+        return $this->requestJson('GET', '/api/v1/suporte/mensagens?' . http_build_query($qs));
     }
 
-    public function enviarMensagemSuporte(int $conversaId, string $conteudo, string $usuarioNome, ?array $arquivoUpload = null): array
-    {
+    public function enviarMensagemSuporte(
+        int $conversaId,
+        string $conteudo,
+        string $usuarioNome,
+        ?array $arquivoUpload = null,
+        ?string $usuarioId = null
+    ): array {
         if ($arquivoUpload && !empty($arquivoUpload['tmp_name']) && is_uploaded_file($arquivoUpload['tmp_name'])) {
             $ch    = curl_init($this->baseUrl . '/api/v1/suporte/mensagens');
             $cfile = new CURLFile(
@@ -174,6 +200,7 @@ class PortalManagerClient
             $postFields = [
                 'conversa_id'  => (string)$conversaId,
                 'conteudo'     => $conteudo,
+                'usuario_id'   => (string)($usuarioId ?? ''),
                 'usuario_nome' => $usuarioNome,
                 'anexo'        => $cfile,
             ];
@@ -200,6 +227,7 @@ class PortalManagerClient
         return $this->requestJson('POST', '/api/v1/suporte/mensagens', [
             'conversa_id'  => $conversaId,
             'conteudo'     => $conteudo,
+            'usuario_id'   => $usuarioId,
             'usuario_nome' => $usuarioNome,
         ]);
     }

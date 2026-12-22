@@ -2,9 +2,9 @@
 /**
  * components/suporte_chat_widget.php
  * Widget flutuante de Chat de Suporte conectado ao Portal Manager via endpoint_suporte_manager.php.
- * Inclui badge pulsante de não lidas, pop-up flutuante de nova resposta e som discreto.
+ * Inclui isolamento por usuário logado, badge pulsante de não lidas, pop-up flutuante e som discreto.
  */
-$pmSuporteNaoLidasInicial = (int)($statusAssinatura['suporte_nao_lidas'] ?? 0);
+$pmUsuarioSessaoChave = (string)($_SESSION['user_id'] ?? $_SESSION['username'] ?? 'anon');
 ?>
 <style>
   #pm-chat-fab {
@@ -171,11 +171,9 @@ $pmSuporteNaoLidasInicial = (int)($statusAssinatura['suporte_nao_lidas'] ?? 0);
   </div>
 </div>
 
-<button id="pm-chat-fab" type="button" class="<?= $pmSuporteNaoLidasInicial > 0 ? 'pm-has-unread' : '' ?>" title="Suporte Online" aria-label="Abrir chat de suporte">
+<button id="pm-chat-fab" type="button" title="Suporte Online" aria-label="Abrir chat de suporte">
   <i class="fas fa-headset"></i>
-  <span id="pm-chat-badge" style="display:<?= $pmSuporteNaoLidasInicial > 0 ? 'flex' : 'none' ?>;">
-    <?= $pmSuporteNaoLidasInicial > 99 ? '99+' : $pmSuporteNaoLidasInicial ?>
-  </span>
+  <span id="pm-chat-badge" style="display:none;">0</span>
 </button>
 
 <div id="pm-chat-box" role="dialog" aria-label="Suporte Online">
@@ -226,7 +224,7 @@ $pmSuporteNaoLidasInicial = (int)($statusAssinatura['suporte_nao_lidas'] ?? 0);
 <script>
 (function () {
   const ENDPOINT = 'endpoint_suporte_manager.php';
-  const STORAGE_DISMISS_KEY = 'pm_suporte_toast_dismissed';
+  const STORAGE_DISMISS_KEY = 'pm_suporte_toast_dismissed_' + <?= json_encode($pmUsuarioSessaoChave) ?>;
 
   const fab = document.getElementById('pm-chat-fab');
   const badge = document.getElementById('pm-chat-badge');
@@ -253,7 +251,8 @@ $pmSuporteNaoLidasInicial = (int)($statusAssinatura['suporte_nao_lidas'] ?? 0);
 
   let open = false;
   let activeConvId = null;
-  let ultimoTotalNaoLidas = <?= $pmSuporteNaoLidasInicial ?>;
+  let ultimoTotalNaoLidas = 0;
+  let jaCarregouPrimeiraVez = false;
   let ultimaAssinaturaAviso = '';
   let conversaComNaoLida = null;
 
@@ -359,8 +358,9 @@ $pmSuporteNaoLidasInicial = (int)($statusAssinatura['suporte_nao_lidas'] ?? 0);
 
       const list = data.conversas || [];
       const unread = Number(data.total_nao_lidas || 0);
-      const chegouNova = unread > ultimoTotalNaoLidas;
+      const chegouNova = jaCarregouPrimeiraVez && (unread > ultimoTotalNaoLidas);
       ultimoTotalNaoLidas = unread;
+      jaCarregouPrimeiraVez = true;
 
       atualizarBadge(unread);
 
@@ -521,10 +521,10 @@ $pmSuporteNaoLidasInicial = (int)($statusAssinatura['suporte_nao_lidas'] ?? 0);
     await fetchMensagens(true);
   });
 
-  // Checagem inicial não-bloqueante (1,2s após abrir a tela) para já exibir pop-up se houver resposta pendente
+  // Checagem inicial não-bloqueante (400ms após abrir a tela) trazendo apenas os chamados deste usuário
   setTimeout(function () {
     if (!document.hidden) fetchConversas(false);
-  }, 1200);
+  }, 400);
 
   // Checa imediatamente quando o usuário volta para a aba do AtendeAí
   document.addEventListener('visibilitychange', function () {
