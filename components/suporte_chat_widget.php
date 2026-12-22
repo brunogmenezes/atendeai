@@ -258,6 +258,8 @@ $pmUsuarioSessaoChave = (string)($_SESSION['user_id'] ?? $_SESSION['username'] ?
   let jaCarregouPrimeiraVez = false;
   let ultimaAssinaturaAviso = '';
   let conversaComNaoLida = null;
+  let ultimaMsgIdRenderizada = 0;
+  let totalMsgsRenderizadas = 0;
 
   function esc(str) {
     return String(str || '').replace(/[&<>"']/g, function (m) {
@@ -341,6 +343,8 @@ $pmUsuarioSessaoChave = (string)($_SESSION['user_id'] ?? $_SESSION['username'] ?
     toastEl.style.display = 'none';
     box.style.display = 'flex';
     activeConvId = Number(convId);
+    ultimaMsgIdRenderizada = 0;
+    totalMsgsRenderizadas = 0;
     titleEl.textContent = assunto || 'Atendimento';
     subtitleEl.textContent = 'Conversa #' + activeConvId;
     showView('chat');
@@ -406,20 +410,44 @@ $pmUsuarioSessaoChave = (string)($_SESSION['user_id'] ?? $_SESSION['username'] ?
     }
   }
 
+  function rolarParaFinal() {
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+    requestAnimationFrame(function () {
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    });
+  }
+
   async function fetchMensagens(scrollBottom) {
     if (!activeConvId) return;
+    const convSolicitada = activeConvId;
     try {
-      const r = await fetch(ENDPOINT + '?acao=listar_mensagens&conversa_id=' + activeConvId, { cache: 'no-store' });
+      const r = await fetch(ENDPOINT + '?acao=listar_mensagens&conversa_id=' + convSolicitada, { cache: 'no-store' });
       const data = await r.json();
-      if (!data.ok) return;
+      if (!data.ok || convSolicitada !== activeConvId) return;
       const msgs = data.mensagens || [];
+      const ultimaMsg = msgs.length > 0 ? msgs[msgs.length - 1] : null;
+      const novoUltimoId = ultimaMsg ? Number(ultimaMsg.id || 0) : 0;
+      const mudouConteudo = (novoUltimoId !== ultimaMsgIdRenderizada) || (msgs.length !== totalMsgsRenderizadas);
+
+      if (!mudouConteudo) {
+        if (scrollBottom) rolarParaFinal();
+        return;
+      }
+
+      const jaTinhaRenderizado = ultimaMsgIdRenderizada > 0;
+      const chegouNovaMsg = jaTinhaRenderizado && novoUltimoId > ultimaMsgIdRenderizada;
+      const ultimaEhSuporte = Boolean(ultimaMsg && ultimaMsg.remetente_tipo === 'ADMIN');
+
+      ultimaMsgIdRenderizada = novoUltimoId;
+      totalMsgsRenderizadas = msgs.length;
+
       messagesEl.innerHTML = msgs.map(function (m) {
         const cls = m.remetente_tipo === 'SISTEMA' ? 'sys' : (m.remetente_tipo === 'CLIENTE' ? 'me' : 'other');
         let anexoHtml = '';
         if (m.anexo_url_completa || m.anexo_url) {
           const url = m.anexo_url_completa || m.anexo_url;
           if (/\.(png|jpe?g|webp|gif)$/i.test(url)) {
-            anexoHtml = '<div style="margin-top:6px;"><a href="' + esc(url) + '" target="_blank" rel="noopener"><img src="' + esc(url) + '" style="max-width:100%;max-height:180px;border-radius:8px;"></a></div>';
+            anexoHtml = '<div style="margin-top:6px;"><a href="' + esc(url) + '" target="_blank" rel="noopener"><img src="' + esc(url) + '" class="pm-msg-img" style="max-width:100%;max-height:180px;border-radius:8px;"></a></div>';
           } else {
             anexoHtml = '<div style="margin-top:6px;"><a href="' + esc(url) + '" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline;">Anexo: ' + esc(m.anexo_nome || 'Arquivo') + '</a></div>';
           }
@@ -427,8 +455,17 @@ $pmUsuarioSessaoChave = (string)($_SESSION['user_id'] ?? $_SESSION['username'] ?
         const autor = cls === 'other' ? '<div style="font-size:10px;font-weight:700;color:#64748b;margin-bottom:2px;">' + esc(m.remetente_nome) + '</div>' : '';
         return '<div class="pm-msg-row ' + cls + '"><div class="pm-msg-bubble">' + autor + esc(m.conteudo) + anexoHtml + '</div></div>';
       }).join('');
-      if (scrollBottom) {
-        messagesEl.scrollTop = messagesEl.scrollHeight;
+
+      if (scrollBottom || chegouNovaMsg) {
+        rolarParaFinal();
+        // Caso a nova mensagem tenha imagem, reajusta o scroll após o carregamento da imagem
+        messagesEl.querySelectorAll('img.pm-msg-img').forEach(function (img) {
+          img.addEventListener('load', rolarParaFinal, { once: true });
+        });
+      }
+
+      if (chegouNovaMsg && ultimaEhSuporte) {
+        tocarSomDiscreto();
       }
     } catch (e) {
       // silencioso
