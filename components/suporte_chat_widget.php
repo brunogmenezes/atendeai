@@ -2,6 +2,7 @@
 /**
  * components/suporte_chat_widget.php
  * Widget flutuante de Chat de Suporte conectado ao Portal Manager via endpoint_suporte_manager.php.
+ * Inclui badge pulsante de não lidas, pop-up flutuante de nova resposta e som discreto.
  */
 $pmSuporteNaoLidasInicial = (int)($statusAssinatura['suporte_nao_lidas'] ?? 0);
 ?>
@@ -19,13 +20,76 @@ $pmSuporteNaoLidasInicial = (int)($statusAssinatura['suporte_nao_lidas'] ?? 0);
     transform: translateY(-2px) scale(1.04);
     box-shadow: 0 14px 30px rgba(37, 99, 235, 0.45);
   }
+  #pm-chat-fab.pm-has-unread {
+    animation: pmFabPulse 1.8s infinite;
+  }
+  @keyframes pmFabPulse {
+    0%   { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.65), 0 10px 26px rgba(37, 99, 235, 0.35); }
+    70%  { box-shadow: 0 0 0 14px rgba(239, 68, 68, 0), 0 10px 26px rgba(37, 99, 235, 0.35); }
+    100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0), 0 10px 26px rgba(37, 99, 235, 0.35); }
+  }
   #pm-chat-badge {
-    position: absolute; top: -4px; right: -4px;
-    min-width: 20px; height: 20px; padding: 0 6px; border-radius: 9999px;
-    background: #ef4444; color: #fff; font-size: 11px; font-weight: 700;
+    position: absolute; top: -5px; right: -5px;
+    min-width: 22px; height: 22px; padding: 0 6px; border-radius: 9999px;
+    background: #ef4444; color: #fff; font-size: 11px; font-weight: 800;
     display: none; align-items: center; justify-content: center;
     border: 2px solid #fff;
+    box-shadow: 0 2px 8px rgba(239, 68, 68, 0.5);
   }
+
+  /* Pop-up de aviso de nova resposta do suporte */
+  #pm-chat-toast {
+    position: fixed; right: 20px; bottom: 86px; z-index: 1044;
+    width: 330px; max-width: calc(100vw - 24px);
+    background: #ffffff; border: 1px solid #dbe4f0;
+    border-left: 4px solid #2563eb;
+    border-radius: 14px;
+    box-shadow: 0 18px 40px rgba(15, 23, 42, 0.22);
+    padding: 12px 14px;
+    display: none;
+    font-family: "Public Sans", system-ui, -apple-system, sans-serif;
+    animation: pmToastSlideIn .25s ease-out;
+  }
+  @keyframes pmToastSlideIn {
+    from { opacity: 0; transform: translateY(12px) scale(0.97); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .pm-toast-top {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
+  }
+  .pm-toast-title {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 13px; font-weight: 700; color: #0f172a;
+  }
+  .pm-toast-dot {
+    width: 8px; height: 8px; border-radius: 9999px; background: #ef4444; flex-shrink: 0;
+  }
+  .pm-toast-close {
+    background: transparent; border: none; color: #94a3b8; cursor: pointer;
+    font-size: 14px; padding: 2px 5px; border-radius: 6px; line-height: 1;
+  }
+  .pm-toast-close:hover { background: #f1f5f9; color: #475569; }
+  .pm-toast-subject {
+    font-size: 12px; font-weight: 600; color: #1d4ed8; margin-top: 4px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .pm-toast-preview {
+    font-size: 12px; color: #475569; margin-top: 3px; line-height: 1.4;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .pm-toast-actions {
+    margin-top: 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .pm-toast-btn {
+    background: #2563eb; color: #fff; border: none; border-radius: 8px;
+    padding: 6px 12px; font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .pm-toast-btn:hover { background: #1d4ed8; }
+  .pm-toast-count {
+    font-size: 11px; font-weight: 700; color: #dc2626;
+    background: rgba(239, 68, 68, 0.1); padding: 2px 8px; border-radius: 9999px;
+  }
+
   #pm-chat-box {
     position: fixed; right: 20px; bottom: 84px; z-index: 1045;
     width: 375px; max-width: calc(100vw - 24px); height: 520px; max-height: calc(100vh - 110px);
@@ -53,6 +117,9 @@ $pmSuporteNaoLidasInicial = (int)($statusAssinatura['suporte_nao_lidas'] ?? 0);
     transition: border-color .15s ease, box-shadow .15s ease;
   }
   .pm-chat-conv-item:hover { border-color: #2563eb; box-shadow: 0 2px 8px rgba(37, 99, 235, 0.08); }
+  .pm-chat-conv-item.pm-conv-unread {
+    border-color: #93c5fd; background: #eff6ff;
+  }
   .pm-msg-row { display: flex; margin-bottom: 10px; }
   .pm-msg-row.me { justify-content: flex-end; }
   .pm-msg-row.sys { justify-content: center; }
@@ -77,12 +144,34 @@ $pmSuporteNaoLidasInicial = (int)($statusAssinatura['suporte_nao_lidas'] ?? 0);
   .pm-chat-send:hover { background: #1d4ed8; }
   @media (max-width: 575.98px) {
     #pm-chat-fab { right: 14px; bottom: 14px; width: 50px; height: 50px; }
+    #pm-chat-toast { right: 10px; left: 10px; bottom: 72px; width: auto; max-width: none; }
     #pm-chat-box { right: 10px; left: 10px; bottom: 72px; width: auto; max-width: none; height: 72vh; }
     .pm-chat-input { font-size: 16px; }
   }
 </style>
 
-<button id="pm-chat-fab" type="button" title="Suporte Online" aria-label="Abrir chat de suporte">
+<!-- Pop-up flutuante de nova mensagem do suporte -->
+<div id="pm-chat-toast" role="status" aria-live="polite">
+  <div class="pm-toast-top">
+    <div class="pm-toast-title">
+      <span class="pm-toast-dot"></span>
+      <span>Nova resposta do Suporte</span>
+    </div>
+    <button id="pm-toast-close" type="button" class="pm-toast-close" title="Fechar aviso" aria-label="Fechar aviso">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+  <div id="pm-toast-subject" class="pm-toast-subject">Atendimento</div>
+  <div id="pm-toast-preview" class="pm-toast-preview">Você recebeu uma nova mensagem da equipe de suporte.</div>
+  <div class="pm-toast-actions">
+    <span id="pm-toast-count" class="pm-toast-count">1 não lida</span>
+    <button id="pm-toast-open" type="button" class="pm-toast-btn">
+      <i class="fas fa-comments me-1"></i>Ver mensagem
+    </button>
+  </div>
+</div>
+
+<button id="pm-chat-fab" type="button" class="<?= $pmSuporteNaoLidasInicial > 0 ? 'pm-has-unread' : '' ?>" title="Suporte Online" aria-label="Abrir chat de suporte">
   <i class="fas fa-headset"></i>
   <span id="pm-chat-badge" style="display:<?= $pmSuporteNaoLidasInicial > 0 ? 'flex' : 'none' ?>;">
     <?= $pmSuporteNaoLidasInicial > 99 ? '99+' : $pmSuporteNaoLidasInicial ?>
@@ -137,6 +226,8 @@ $pmSuporteNaoLidasInicial = (int)($statusAssinatura['suporte_nao_lidas'] ?? 0);
 <script>
 (function () {
   const ENDPOINT = 'endpoint_suporte_manager.php';
+  const STORAGE_DISMISS_KEY = 'pm_suporte_toast_dismissed';
+
   const fab = document.getElementById('pm-chat-fab');
   const badge = document.getElementById('pm-chat-badge');
   const box = document.getElementById('pm-chat-box');
@@ -144,6 +235,13 @@ $pmSuporteNaoLidasInicial = (int)($statusAssinatura['suporte_nao_lidas'] ?? 0);
   const btnBack = document.getElementById('pm-chat-back');
   const titleEl = document.getElementById('pm-chat-title');
   const subtitleEl = document.getElementById('pm-chat-subtitle');
+
+  const toastEl = document.getElementById('pm-chat-toast');
+  const toastClose = document.getElementById('pm-toast-close');
+  const toastOpen = document.getElementById('pm-toast-open');
+  const toastSubject = document.getElementById('pm-toast-subject');
+  const toastPreview = document.getElementById('pm-toast-preview');
+  const toastCount = document.getElementById('pm-toast-count');
 
   const viewList = document.getElementById('pm-view-list');
   const viewNew = document.getElementById('pm-view-new');
@@ -155,11 +253,73 @@ $pmSuporteNaoLidasInicial = (int)($statusAssinatura['suporte_nao_lidas'] ?? 0);
 
   let open = false;
   let activeConvId = null;
+  let ultimoTotalNaoLidas = <?= $pmSuporteNaoLidasInicial ?>;
+  let ultimaAssinaturaAviso = '';
+  let conversaComNaoLida = null;
 
   function esc(str) {
     return String(str || '').replace(/[&<>"']/g, function (m) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
     });
+  }
+
+  function tocarSomDiscreto() {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(660, now);
+      osc.frequency.exponentialRampToValueAtTime(880, now + 0.12);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(0.08, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.25);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.26);
+    } catch (e) {
+      // navegador pode bloquear áudio antes de interação do usuário
+    }
+  }
+
+  function atualizarBadge(unread) {
+    badge.textContent = unread > 99 ? '99+' : String(unread);
+    badge.style.display = unread > 0 ? 'flex' : 'none';
+    if (unread > 0) {
+      fab.classList.add('pm-has-unread');
+    } else {
+      fab.classList.remove('pm-has-unread');
+      toastEl.style.display = 'none';
+    }
+  }
+
+  function mostrarToast(unread, conv) {
+    if (open || unread <= 0) {
+      toastEl.style.display = 'none';
+      return;
+    }
+    const assinatura = String(unread) + '|' + (conv ? (conv.id + '|' + (conv.ultima_mensagem_em || '')) : '');
+    let dismissed = '';
+    try {
+      dismissed = sessionStorage.getItem(STORAGE_DISMISS_KEY) || '';
+    } catch (e) {
+      // ignora
+    }
+    if (dismissed === assinatura) return;
+
+    ultimaAssinaturaAviso = assinatura;
+    conversaComNaoLida = conv || null;
+
+    toastSubject.textContent = conv && conv.assunto ? conv.assunto : 'Atendimento de Suporte';
+    toastPreview.textContent = conv && conv.ultima_mensagem_preview
+      ? conv.ultima_mensagem_preview
+      : 'Você recebeu uma nova resposta da equipe de suporte.';
+    toastCount.textContent = unread === 1 ? '1 mensagem não lida' : (unread + ' mensagens não lidas');
+    toastEl.style.display = 'block';
   }
 
   function showView(name) {
@@ -174,7 +334,21 @@ $pmSuporteNaoLidasInicial = (int)($statusAssinatura['suporte_nao_lidas'] ?? 0);
     }
   }
 
-  async function fetchConversas() {
+  function abrirConversa(convId, assunto) {
+    open = true;
+    toastEl.style.display = 'none';
+    box.style.display = 'flex';
+    activeConvId = Number(convId);
+    titleEl.textContent = assunto || 'Atendimento';
+    subtitleEl.textContent = 'Conversa #' + activeConvId;
+    showView('chat');
+    fetchMensagens(true).then(function () {
+      // Atualiza contador de não lidas após abrir e marcar como lida no servidor
+      fetchConversas(false);
+    });
+  }
+
+  async function fetchConversas(permitirSom) {
     try {
       const r = await fetch(ENDPOINT + '?acao=listar_conversas', { cache: 'no-store' });
       const data = await r.json();
@@ -182,21 +356,37 @@ $pmSuporteNaoLidasInicial = (int)($statusAssinatura['suporte_nao_lidas'] ?? 0);
         if (open) convListEl.innerHTML = '<p style="color:#dc2626;">' + esc(data.erro || 'Suporte indisponível.') + '</p>';
         return;
       }
+
+      const list = data.conversas || [];
       const unread = Number(data.total_nao_lidas || 0);
-      badge.textContent = unread > 99 ? '99+' : String(unread);
-      badge.style.display = unread > 0 ? 'flex' : 'none';
+      const chegouNova = unread > ultimoTotalNaoLidas;
+      ultimoTotalNaoLidas = unread;
+
+      atualizarBadge(unread);
+
+      const primeiraNaoLida = list.find(function (c) {
+        return Number(c.nao_lidas_cliente || 0) > 0 && c.status !== 'RESOLVIDO';
+      }) || list[0] || null;
+
+      if (unread > 0 && !open) {
+        mostrarToast(unread, primeiraNaoLida);
+        if (permitirSom && chegouNova) {
+          tocarSomDiscreto();
+        }
+      }
 
       if (!open || activeConvId) return;
-      const list = data.conversas || [];
+
       if (list.length === 0) {
         convListEl.innerHTML = '<p style="text-align:center;margin-top:20px;">Você ainda não abriu nenhum atendimento.</p>';
         return;
       }
       convListEl.innerHTML = list.map(function (c) {
-        const unreadTag = c.nao_lidas_cliente > 0
-          ? '<span style="background:#ef4444;color:#fff;border-radius:999px;padding:1px 6px;font-size:10px;font-weight:700;">' + c.nao_lidas_cliente + '</span>'
+        const naoLidas = Number(c.nao_lidas_cliente || 0);
+        const unreadTag = naoLidas > 0
+          ? '<span style="background:#ef4444;color:#fff;border-radius:999px;padding:1px 7px;font-size:10px;font-weight:700;">' + naoLidas + ' nova' + (naoLidas > 1 ? 's' : '') + '</span>'
           : '<span style="font-size:10px;color:#64748b;">' + esc(c.status) + '</span>';
-        return '<button type="button" class="pm-chat-conv-item" data-id="' + c.id + '" data-assunto="' + esc(c.assunto) + '">'
+        return '<button type="button" class="pm-chat-conv-item ' + (naoLidas > 0 ? 'pm-conv-unread' : '') + '" data-id="' + c.id + '" data-assunto="' + esc(c.assunto) + '">'
           + '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">'
           + '<strong style="font-size:13px;color:#0f172a;">' + esc(c.assunto) + '</strong>' + unreadTag + '</div>'
           + '<div style="font-size:12px;color:#64748b;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">'
@@ -205,11 +395,7 @@ $pmSuporteNaoLidasInicial = (int)($statusAssinatura['suporte_nao_lidas'] ?? 0);
 
       convListEl.querySelectorAll('.pm-chat-conv-item').forEach(function (btn) {
         btn.addEventListener('click', function () {
-          activeConvId = Number(btn.getAttribute('data-id'));
-          titleEl.textContent = btn.getAttribute('data-assunto') || 'Atendimento';
-          subtitleEl.textContent = 'Conversa #' + activeConvId;
-          showView('chat');
-          fetchMensagens(true);
+          abrirConversa(btn.getAttribute('data-id'), btn.getAttribute('data-assunto'));
         });
       });
     } catch (e) {
@@ -248,14 +434,38 @@ $pmSuporteNaoLidasInicial = (int)($statusAssinatura['suporte_nao_lidas'] ?? 0);
 
   fab.addEventListener('click', function () {
     open = !open;
-    box.style.display = open ? 'flex' : 'none';
     if (open) {
+      toastEl.style.display = 'none';
+      box.style.display = 'flex';
       if (!activeConvId) {
         showView('list');
-        fetchConversas();
+        fetchConversas(false);
       } else {
         fetchMensagens(true);
       }
+    } else {
+      box.style.display = 'none';
+    }
+  });
+
+  toastClose.addEventListener('click', function () {
+    toastEl.style.display = 'none';
+    try {
+      if (ultimaAssinaturaAviso) sessionStorage.setItem(STORAGE_DISMISS_KEY, ultimaAssinaturaAviso);
+    } catch (e) {
+      // ignora
+    }
+  });
+
+  toastOpen.addEventListener('click', function () {
+    if (conversaComNaoLida && conversaComNaoLida.id) {
+      abrirConversa(conversaComNaoLida.id, conversaComNaoLida.assunto);
+    } else {
+      open = true;
+      toastEl.style.display = 'none';
+      box.style.display = 'flex';
+      showView('list');
+      fetchConversas(false);
     }
   });
 
@@ -266,7 +476,7 @@ $pmSuporteNaoLidasInicial = (int)($statusAssinatura['suporte_nao_lidas'] ?? 0);
 
   btnBack.addEventListener('click', function () {
     showView('list');
-    fetchConversas();
+    fetchConversas(false);
   });
 
   document.getElementById('pm-btn-nova').addEventListener('click', function () {
@@ -286,11 +496,7 @@ $pmSuporteNaoLidasInicial = (int)($statusAssinatura['suporte_nao_lidas'] ?? 0);
     if (data.ok && data.conversa) {
       document.getElementById('pm-new-assunto').value = '';
       document.getElementById('pm-new-msg').value = '';
-      activeConvId = data.conversa.id;
-      titleEl.textContent = data.conversa.assunto;
-      subtitleEl.textContent = 'Conversa #' + activeConvId;
-      showView('chat');
-      fetchMensagens(true);
+      abrirConversa(data.conversa.id, data.conversa.assunto);
     }
   });
 
@@ -315,19 +521,31 @@ $pmSuporteNaoLidasInicial = (int)($statusAssinatura['suporte_nao_lidas'] ?? 0);
     await fetchMensagens(true);
   });
 
-  // Evita requisição imediata no carregamento da página (badge inicial já veio da licença).
-  // Com o chat aberto: atualiza a cada 5s; com o chat fechado: checa a cada 45s (e pausa com aba oculta).
+  // Checagem inicial não-bloqueante (1,2s após abrir a tela) para já exibir pop-up se houver resposta pendente
+  setTimeout(function () {
+    if (!document.hidden) fetchConversas(false);
+  }, 1200);
+
+  // Checa imediatamente quando o usuário volta para a aba do AtendeAí
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) {
+      if (open && activeConvId) fetchMensagens(false);
+      else fetchConversas(true);
+    }
+  });
+
+  // Chat aberto: a cada 4s; chat fechado: a cada 12s (endpoint libera session lock, não trava a navegação)
   let ultimoCheckFechado = Date.now();
   setInterval(function () {
     if (document.hidden) return;
     if (open && activeConvId) {
       fetchMensagens(false);
     } else if (open) {
-      fetchConversas();
-    } else if (Date.now() - ultimoCheckFechado >= 45000) {
+      fetchConversas(false);
+    } else if (Date.now() - ultimoCheckFechado >= 12000) {
       ultimoCheckFechado = Date.now();
-      fetchConversas();
+      fetchConversas(true);
     }
-  }, 5000);
+  }, 4000);
 })();
 </script>
