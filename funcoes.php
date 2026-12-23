@@ -535,7 +535,7 @@ function buscarConversas()
             ) v ON v.data = d.data
             LEFT JOIN (
                 SELECT data_lancamento::date as data, 
-                       SUM(CASE WHEN tipo = 1 THEN valor ELSE 0 END) as entradas,
+                       SUM(CASE WHEN tipo = 1 AND COALESCE(descricao, '') NOT ILIKE 'Venda id:%' THEN valor ELSE 0 END) as entradas,
                        SUM(CASE WHEN tipo = 2 THEN valor ELSE 0 END) as saidas
                 FROM financeiro WHERE data_lancamento >= :start AND data_lancamento < :end_exclusive
                 GROUP BY 1

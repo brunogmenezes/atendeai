@@ -689,7 +689,7 @@ function obterDadosRelatorioFluxoCaixa(PDO $pdo, ?string $startData, ?string $en
         LEFT JOIN (
             SELECT
                 data_lancamento::date AS data,
-                SUM(CASE WHEN tipo = 1 THEN valor ELSE 0 END) AS entradas,
+                SUM(CASE WHEN tipo = 1 AND COALESCE(descricao, '') NOT ILIKE 'Venda id:%' THEN valor ELSE 0 END) AS entradas,
                 SUM(CASE WHEN tipo = 2 THEN valor ELSE 0 END) AS saidas
             FROM financeiro
             WHERE data_lancamento >= :inicio AND data_lancamento < :fim_exclusivo
@@ -806,7 +806,7 @@ function obterDadosRelatorioFluxoCaixa(PDO $pdo, ?string $startData, ?string $en
                   AND data_venda >= :ant_inicio AND data_venda < :inicio
             ), 0)::numeric(14,2) AS vendas_ant,
             COALESCE((
-                SELECT SUM(CASE WHEN tipo = 1 THEN valor ELSE 0 END)
+                SELECT SUM(CASE WHEN tipo = 1 AND COALESCE(descricao, '') NOT ILIKE 'Venda id:%' THEN valor ELSE 0 END)
                 FROM financeiro
                 WHERE data_lancamento >= :ant_inicio AND data_lancamento < :inicio
             ), 0)::numeric(14,2) AS entradas_ant,
