@@ -46,7 +46,7 @@
         <!-- Fonts and icons -->
         <script src="assets/js/plugin/webfont/webfont.min.js"></script>
 
-        <?php if (in_array($page, ['Dashboard', 'ListarFinanceiro', 'ListarProdutos'], true)): ?>
+        <?php if (in_array($page, ['Dashboard', 'ListarFinanceiro', 'ListarProdutos', 'Retrospectiva'], true)): ?>
         <!-- Chart JS & Plugins (carregado apenas nas páginas com gráficos) -->
         <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
         <?php if ($page === 'Dashboard'): ?>
@@ -319,7 +319,7 @@
                              <?php endif; ?>
 
                              <?php if(temPermissao('listar_relatorios')): ?>
-                                <li class="nav-item <?php echo ($page == 'ListarRelatorios') ? 'active' : ''; ?>">
+                                <li class="nav-item <?php echo ($page == 'ListarRelatorios' || $page == 'Retrospectiva') ? 'active' : ''; ?>">
                                     <a href="index.php?page=ListarRelatorios">
                                         <i class="fas fa-book"></i>
                                         <p>Relatórios</p>
@@ -421,6 +421,7 @@
                                 'ListarTipoPagamento' => 'listar_financeiro',
                                 'ListarContas' => 'listar_financeiro',
                                 'ListarRelatorios' => 'listar_relatorios',
+                                'Retrospectiva' => 'listar_relatorios',
                                 'ListarEmpresa' => 'gerenciar_sistema',
                                 'ListarSalarios' => 'gerenciar_sistema',
                                 'ListarPerfis' => 'gerenciar_sistema',
@@ -495,6 +496,7 @@
                                 else if ($active_page == 'ListarTipoPagamento') { include('pageListarTipoPagamento.php'); }
                                 else if ($active_page == 'ListarContas') { include('pageListarContas.php'); }
                                 else if ($active_page == 'ListarRelatorios') { include('pageListarRelatorios.php'); }
+                                else if ($active_page == 'Retrospectiva') { include('pageRetrospectiva.php'); }
                                 else if ($active_page == 'ListarEmpresa') { include('pageListarEmpresa.php'); }
                                 else if ($active_page == 'ListarCompras') { include('pageListarCompras.php'); }
                                 else if ($active_page == 'AdicionarCompra') { include('pageAdicionarCompra.php'); }

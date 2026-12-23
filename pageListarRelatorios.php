@@ -2,7 +2,11 @@
 include("config.php");
 include("funcoes.php");
 require_once 'auth.php';
+require_once 'retrospectiva_helper.php';
 verificarSessao();
+
+$anosRetro = listarAnosRetrospectiva($pdo);
+$anoAtualRetro = (int)date('Y');
 ?>
 
 <div class="exec-dashboard rel-page">
@@ -10,11 +14,57 @@ verificarSessao();
     <div class="exec-header">
         <div>
             <h2 class="exec-header-title">Central de Relatórios</h2>
-            <p class="exec-header-subtitle">Exporte relatórios gerenciais em PDF para conferência financeira, fluxo de caixa e estoque</p>
+            <p class="exec-header-subtitle">Exporte relatórios gerenciais em PDF e visualize a retrospectiva anual do negócio</p>
         </div>
         <div class="exec-period-pill">
             <i class="fas fa-file-pdf text-danger"></i>
             <span>Exportação em PDF (A4)</span>
+        </div>
+    </div>
+
+    <!-- Destaque: Retrospectiva do Ano -->
+    <div class="dash-section-label">Retrospectiva do Ano</div>
+    <div class="card rel-retro-hero mb-4">
+        <div class="card-body p-4">
+            <div class="row align-items-center g-3 position-relative" style="z-index:1;">
+                <div class="col-lg-8">
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                        <span class="rel-retro-badge"><i class="fas fa-trophy"></i>Especial <?= $anoAtualRetro ?></span>
+                        <span class="small text-white-50">01/01/<?= $anoAtualRetro ?> até hoje (<?= date('d/m/Y') ?>)</span>
+                    </div>
+                    <h3 class="fw-bold text-white mb-2">Retrospectiva do Ano</h3>
+                    <p class="text-white-50 mb-3" style="max-width: 640px; font-size: 0.9rem;">
+                        Veja o balanço completo do ano até agora: faturamento total, quantidade de vendas, Top 5 produtos mais vendidos, forma de pagamento campeã, evolução mês a mês, dia recorde, canais (Presencial vs Online) e ranking de vendedores.
+                    </p>
+                    <div class="d-flex flex-wrap gap-2 small">
+                        <span class="rel-retro-chip"><i class="fas fa-check text-warning me-1"></i>Faturamento & Vendas</span>
+                        <span class="rel-retro-chip"><i class="fas fa-check text-warning me-1"></i>Top 5 Produtos</span>
+                        <span class="rel-retro-chip"><i class="fas fa-check text-warning me-1"></i>Mês a Mês</span>
+                        <span class="rel-retro-chip"><i class="fas fa-check text-warning me-1"></i>Pagamento #1</span>
+                        <span class="rel-retro-chip"><i class="fas fa-check text-warning me-1"></i>Dia Recorde & Equipe</span>
+                    </div>
+                </div>
+                <div class="col-lg-4">
+                    <div class="p-3 rounded-3" style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.18);">
+                        <label for="selectAnoRetro" class="form-label small text-white-50 fw-semibold mb-1">Ano da Retrospectiva</label>
+                        <select id="selectAnoRetro" class="form-select form-select-sm mb-3 fw-bold">
+                            <?php foreach ($anosRetro as $anoOpt): ?>
+                                <option value="<?= $anoOpt ?>" <?= $anoOpt === $anoAtualRetro ? 'selected' : '' ?>>
+                                    Ano <?= $anoOpt ?><?= $anoOpt === $anoAtualRetro ? ' (até hoje)' : '' ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                        <div class="d-grid gap-2">
+                            <a href="index.php?page=Retrospectiva&ano=<?= $anoAtualRetro ?>" id="btnAbrirRetroTela" class="btn btn-warning fw-bold text-dark shadow-sm">
+                                <i class="fas fa-chart-bar me-1"></i>Visualizar Retrospectiva
+                            </a>
+                            <a href="relatorios.php?tipo=retrospectiva&ano=<?= $anoAtualRetro ?>" id="btnAbrirRetroPdf" target="_blank" class="btn btn-outline-light btn-sm fw-semibold">
+                                <i class="fas fa-file-pdf me-1"></i>Baixar PDF (A4)
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -169,6 +219,49 @@ verificarSessao();
 </div>
 
 <style>
+    .rel-retro-hero {
+        position: relative;
+        overflow: hidden;
+        border: none !important;
+        border-radius: 16px;
+        background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 60%, #1d4ed8 100%) !important;
+        box-shadow: 0 12px 30px rgba(15, 23, 42, 0.2);
+    }
+    .rel-retro-hero::after {
+        content: '';
+        position: absolute;
+        top: -55px;
+        right: -55px;
+        width: 220px;
+        height: 220px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(251, 191, 36, 0.25) 0%, rgba(251, 191, 36, 0) 70%);
+        pointer-events: none;
+    }
+    .rel-retro-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        padding: 0.25rem 0.75rem;
+        border-radius: 999px;
+        background: rgba(251, 191, 36, 0.22);
+        border: 1px solid rgba(251, 191, 36, 0.45);
+        color: #fde68a;
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+    }
+    .rel-retro-chip {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.2rem 0.6rem;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.1);
+        color: #e2e8f0;
+        font-size: 0.74rem;
+        font-weight: 600;
+    }
     .rel-card {
         cursor: pointer;
         height: 100%;
@@ -380,6 +473,18 @@ document.addEventListener('DOMContentLoaded', function () {
             });
         }
     });
+
+    // Seletor de ano da Retrospectiva
+    const selectAnoRetro = document.getElementById('selectAnoRetro');
+    const btnAbrirRetroTela = document.getElementById('btnAbrirRetroTela');
+    const btnAbrirRetroPdf = document.getElementById('btnAbrirRetroPdf');
+    if (selectAnoRetro && btnAbrirRetroTela && btnAbrirRetroPdf) {
+        selectAnoRetro.addEventListener('change', function () {
+            const ano = encodeURIComponent(this.value);
+            btnAbrirRetroTela.href = `index.php?page=Retrospectiva&ano=${ano}`;
+            btnAbrirRetroPdf.href = `relatorios.php?tipo=retrospectiva&ano=${ano}`;
+        });
+    }
 
     // Suporte a tecla Enter/Espaço nos cards clicáveis
     document.querySelectorAll('.rel-card[role="button"]').forEach(card => {
