@@ -267,15 +267,19 @@ $chartColors = array_map(static fn($m) => $m['eh_campeao'] ? '#f59e0b' : '#2563e
             </div>
         </div>
 
+        <?php $totalEstornosDescontos = $resumo['valor_estornos'] + $resumo['total_descontos']; ?>
         <div class="col-6 col-xl-3">
             <div class="card kpi-card kpi-card--accent-amber">
                 <div class="card-body">
                     <div class="kpi-top">
-                        <span class="kpi-label">Descontos & Estornos</span>
-                        <span class="kpi-icon-badge kpi-icon--amber"><i class="fas fa-percent"></i></span>
+                        <span class="kpi-label">Estornos & Descontos</span>
+                        <span class="kpi-icon-badge kpi-icon--amber"><i class="fas fa-undo-alt"></i></span>
                     </div>
-                    <div class="kpi-value">R$ <?= number_format($resumo['total_descontos'], 2, ',', '.') ?></div>
-                    <p class="kpi-meta"><?= $resumo['total_estornos'] ?> estorno(s) (R$ <?= number_format($resumo['valor_estornos'], 2, ',', '.') ?>)</p>
+                    <div class="kpi-value">R$ <?= number_format($totalEstornosDescontos, 2, ',', '.') ?></div>
+                    <p class="kpi-meta">
+                        <?= $resumo['total_estornos'] ?> estorno(s)<?= $resumo['total_descontos'] > 0 ? ' (R$ ' . number_format($resumo['valor_estornos'], 2, ',', '.') . ')' : '' ?>
+                        &middot; Desc.: R$ <?= number_format($resumo['total_descontos'], 2, ',', '.') ?>
+                    </p>
                 </div>
             </div>
         </div>
