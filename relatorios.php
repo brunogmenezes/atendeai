@@ -101,9 +101,9 @@ if ($tipo === 'estoque') {
                 <div class="kpi-val">R$ ' . number_format($res['lucro_potencial'], 2, ',', '.') . '</div>
                 <div class="kpi-sub">Markup ' . number_format($res['margem_sobre_custo'], 1, ',', '.') . '% &bull; Margem ' . number_format($res['margem_sobre_venda'], 1, ',', '.') . '%</div>
             </td>
-            <td style="border-top-color:#f59e0b;">
+            <td style="border-top-color:' . (($res['qtd_esgotado'] + $res['qtd_critico']) > 0 ? '#f59e0b' : '#10b981') . ';">
                 <div class="kpi-lbl">Alertas de Estoque</div>
-                <div class="kpi-val">' . number_format($res['qtd_esgotado'] + $res['qtd_critico'], 0, ',', '.') . ' SKU(s)</div>
+                <div class="kpi-val' . (($res['qtd_esgotado'] + $res['qtd_critico']) > 0 ? ' text-amber' : ' text-green') . '">' . number_format($res['qtd_esgotado'] + $res['qtd_critico'], 0, ',', '.') . ' ' . (($res['qtd_esgotado'] + $res['qtd_critico']) === 1 ? 'produto' : 'produtos') . '</div>
                 <div class="kpi-sub">' . number_format($res['qtd_esgotado'], 0, ',', '.') . ' zerado(s) &bull; ' . number_format($res['qtd_critico'], 0, ',', '.') . ' crítico(s)</div>
             </td>
         </tr>
