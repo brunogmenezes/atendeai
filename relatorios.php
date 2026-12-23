@@ -711,10 +711,10 @@ if ($tipo === 'retrospectiva') {
     <table class="data">
         <thead>
             <tr>
-                <th style="width:18%;">Mês</th>
-                <th class="text-center" style="width:12%;">Vendas</th>
-                <th class="text-right" style="width:20%;">Ticket Médio</th>
-                <th class="text-right" style="width:20%;">Faturamento</th>
+                <th style="width:24%;">Mês</th>
+                <th class="text-center" style="width:11%;">Vendas</th>
+                <th class="text-right" style="width:17%;">Ticket Médio</th>
+                <th class="text-right" style="width:18%;">Faturamento</th>
                 <th class="text-right" style="width:10%;">% Ano</th>
                 <th style="width:20%;">Proporção</th>
             </tr>
@@ -724,9 +724,11 @@ if ($tipo === 'retrospectiva') {
     foreach ($retro['mensal'] as $m) {
         $rowCls = $m['eh_campeao'] ? ' class="campeao"' : '';
         $barCls = $m['eh_campeao'] ? 'bar-fg-gold' : 'bar-fg';
-        $estrela = $m['eh_campeao'] ? ' ★' : '';
+        $badgeCampeao = $m['eh_campeao']
+            ? ' <span style="display:inline-block;padding:1px 5px;border-radius:8px;background:#d97706;color:#ffffff;font-size:6.8px;font-weight:bold;text-transform:uppercase;vertical-align:middle;">Campeão</span>'
+            : '';
         $pdfHtml .= '<tr' . $rowCls . '>
-            <td>' . htmlspecialchars($m['nome']) . $estrela . '</td>
+            <td>' . htmlspecialchars($m['nome']) . $badgeCampeao . '</td>
             <td class="text-center">' . number_format($m['qtd_vendas'], 0, ',', '.') . '</td>
             <td class="text-right">R$ ' . number_format($m['ticket_medio'], 2, ',', '.') . '</td>
             <td class="text-right">R$ ' . number_format($m['faturamento'], 2, ',', '.') . '</td>
