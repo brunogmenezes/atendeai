@@ -844,7 +844,7 @@ function buscarTabelaVendasRelatorio($tabela = '', $filtro = '', $valor = '', $l
                 vnd.estornado,
                 vnd.vendedor
             FROM vendas vnd
-            WHERE vnd.estornado = 'f'
+            WHERE COALESCE(vnd.estornado, false) = false
     ";
 
     $where = [];
@@ -865,10 +865,10 @@ function buscarTabelaVendasRelatorio($tabela = '', $filtro = '', $valor = '', $l
             (vf.total * (1 - COALESCE(vf.desconto, 0) / 100.0)) AS total_liquido,
             vf.data_venda,
             vf.estornado,
-            u.username AS usuariovendedor,
+            COALESCE(u.username, 'Usuário removido') AS usuariovendedor,
             COALESCE(pg.tipos_pagamento, 'Sem tipo') AS tipos_pagamento
         FROM vendas_filtradas vf
-        JOIN usuarios u ON vf.vendedor = u.ID
+        LEFT JOIN usuarios u ON vf.vendedor = u.ID
         LEFT JOIN (
             SELECT
                 pgmtvnd.venda_id,

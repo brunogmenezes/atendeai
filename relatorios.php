@@ -5,6 +5,7 @@ include("config.php");
 include("funcoes.php");
 require_once 'auth.php';
 verificarSessao();
+session_write_close();
 
 use Dompdf\Dompdf;
 use Dompdf\Options;
@@ -170,141 +171,331 @@ $html = '
             exit;
         }
 
-else if($tipo=='financeiro-mensal')
+else if ($tipo === 'financeiro-mensal')
 {
-    $numeroVendasPeriodo = contarNumeroVendasPeriodo($startData, $endData) ?? 0;
-    
-    // Busca totais do período completo via SQL para o resumo ser preciso
-    $totaisPeriodo = buscarTotaisVendasPeriodoRelatorio($startData, $endData);
-    $totalBruto = $totaisPeriodo['total_bruto'] ?? 0;
-    $totalLiquido = $totaisPeriodo['total_liquido'] ?? 0;
-    
-    $totaisPorPagamento = buscarTotalVendasPorTipoPagamentoPeriodo($startData, $endData) ?? [];
-    $LIMITE_VENDAS_PDF = 1000;
-    $vendas = buscarTabelaVendasRelatorio('vendas', '', '', 0, $LIMITE_VENDAS_PDF, 'DESC', $startData, $endData) ?? [];
-    $lucroMedio = BuscarLucroMedioProdutos('produtos', 'salario') ?? 0;
+    require_once 'relatorio_vendas_helper.php';
 
-    $html .='
-    <body>
-        <div class="header">
-            <h1>Relatório de Vendas no Período</h1>
-            <p>Emitido em ' . date('d/m/Y H:i:s') . '</p>
-        </div>
+    $limiteParam = isset($_GET['limite']) && is_numeric($_GET['limite']) ? (int)$_GET['limite'] : 500;
+    $dados       = obterDadosRelatorioVendasPeriodo($pdo, $startData, $endData, $limiteParam);
 
-        <div class="info-section">
-            <h3>Resumo do Período</h3>
-            <div class="dados-grid">
-                <div class="dados-item">
-                    <label>Período</label>
-                    <div class="value">De ' . date('d/m/Y', strtotime($startData)) . ' até ' . date('d/m/Y', strtotime($endData)) . '</div>
-                </div>
-                <div class="dados-item">
-                    <label>Total de Transações</label>
-                    <div class="value">' . $numeroVendasPeriodo . '</div>
-                </div>
-                <div class="dados-item">
-                    <label>Total Faturamento Bruto</label>
-                    <div class="value">R$ ' . number_format($totalBruto, 2, ',', '.') . '</div>
-                </div>
-                <div class="dados-item">
-                    <label>Total Faturamento Líquido</label>
-                    <div class="value">R$ ' . number_format($totalLiquido, 2, ',', '.') . '</div>
-                </div>
-                <div class="dados-item">
-                    <label>Ticket Médio</label>
-                    <div class="value">R$ ' . ($numeroVendasPeriodo > 0 ? number_format($totalLiquido / $numeroVendasPeriodo, 2, ',', '.') : '0,00') . '</div>
-                </div>
-                <div class="dados-item">
-                    <label>Lucro Médio Geral</label>
-                    <div class="value">R$ ' . number_format($lucroMedio, 2, ',', '.') . '</div>
-                </div>
-            </div>
-        </div>';
-// Distribuição por tipo de pagamento
-if (!empty($totaisPorPagamento)) {
-    $html .= '
-        <div class="info-section">
-            <h3>Distribuição por Tipo de Pagamento</h3>
-            <div class="resumo-pagamentos">';
-    
-    foreach ($totaisPorPagamento as $pagamento) {
-        $html .= '<div class="pagamento-item">
-            <span>' . htmlspecialchars($pagamento['tipo_pagamento']) . '</span>
-            <span>R$ ' . number_format($pagamento['total_vendas'], 2, ',', '.') . '</span>
-        </div>';
-    }
-    
-    $html .= '</div>
-        </div>';
-}
+    $emp     = $dados['empresa'];
+    $per     = $dados['periodo'];
+    $res     = $dados['resumo'];
+    $comp    = $dados['comparativo'];
+    $pags    = $dados['pagamentos'];
+    $vends   = $dados['vendedores'];
+    $top5    = $dados['top_produtos'];
+    $vendas  = $dados['vendas'];
 
+    $empNome = htmlspecialchars($emp['nome']);
+    $empCnpj = !empty($emp['cnpj']) ? (' &bull; CNPJ: ' . htmlspecialchars($emp['cnpj'])) : '';
 
-    if ($numeroVendasPeriodo > $LIMITE_VENDAS_PDF) {
-        $html .= '<div style="color: #b00; font-weight: bold; margin-bottom: 10px;">* Volume de vendas grande (' . $numeroVendasPeriodo . '). Exibindo apenas as primeiras ' . $LIMITE_VENDAS_PDF . ' vendas no detalhamento.</div>';
+    $compBadge = '';
+    if ($comp['variacao_pct'] !== null) {
+        $sinal = $comp['variacao_pct'] >= 0 ? '+' : '';
+        $corC  = $comp['variacao_pct'] >= 0 ? '#059669' : '#dc2626';
+        $compBadge = ' <span style="display:inline-block;padding:2px 7px;border-radius:10px;background:' . $corC . ';color:#ffffff;font-size:8.5px;font-weight:bold;">'
+            . $sinal . number_format($comp['variacao_pct'], 1, ',', '.') . '% vs período ant.</span>';
     }
 
-    $html .= '<table>
-            <thead>
-                <tr>
-                    <th class="text-center">ID</th>
-                    <th class="text-right">Valor Bruto</th>
-                    <th class="text-center">Desconto (%)</th>
-                    <th class="text-right">Valor Líquido</th>
-                    <th>Tipo Pagamento</th>
-                    <th>Vendedor</th>
-                    <th class="text-center">Data/Hora</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr style="background: #f1f4f9; font-style: italic; font-size: 8px; color: #7f8c8d;">
-                    <td class="text-center">Nº Venda</td>
-                    <td class="text-right">Valor Bruto</td>
-                    <td class="text-center">%Desconto</td>
-                    <td class="text-right">Valor Líquido</td>
-                    <td>Forma de Pagto</td>
-                    <td>Vendedor</td>
-                    <td class="text-center">Dia e Horário</td>
-                </tr>';
+    $subEstornos = number_format($res['total_estornos'], 0, ',', '.') . ' estorno(s)'
+        . ($res['total_descontos'] > 0 ? ' (R$ ' . number_format($res['valor_estornos'], 2, ',', '.') . ')' : '')
+        . ' &bull; Desc.: R$ ' . number_format($res['total_descontos'], 2, ',', '.');
 
-        foreach ($vendas as $venda) {
-            $style = $venda['estornado'] ? 'class="estornado"' : '';
-            $html .= '<tr ' . $style . '>';
-            $html .= '<td class="text-center">#' . htmlspecialchars($venda['id']) . '</td>';
-            $html .= '<td class="text-right">R$ ' . number_format($venda['total'], 2, ',', '.') . '</td>';
-            $html .= '<td class="text-center">' . number_format($venda['desconto'] ?? 0, 1, ',', '.') . '%</td>';
-            $html .= '<td class="text-right"><strong>R$ ' . number_format($venda['total_liquido'] ?? $venda['total'], 2, ',', '.') . '</strong></td>';
-            $html .= '<td>' . htmlspecialchars($venda['tipos_pagamento']) . '</td>';
-            $html .= '<td>' . htmlspecialchars($venda['usuariovendedor']) . '</td>';
-            $html .= '<td class="text-center">' . date('d/m/Y H:i', strtotime($venda['data_venda'])) . '</td>';
-            $html .= '</tr>';
+    $pdfHtml = '<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Relatório de Vendas - ' . htmlspecialchars($per['start_br']) . ' a ' . htmlspecialchars($per['end_br']) . '</title>
+<style>
+    @page { margin: 22px 24px 30px 24px; }
+    * { box-sizing: border-box; }
+    body { font-family: Helvetica, Arial, sans-serif; color: #1e293b; font-size: 9.5px; line-height: 1.4; margin: 0; }
+    .hero { background: #0f172a; color: #ffffff; padding: 16px 20px; border-radius: 8px; margin-bottom: 12px; border-bottom: 4px solid #2563eb; }
+    table.hero-tbl { width: 100%; border-collapse: collapse; }
+    table.hero-tbl td { vertical-align: middle; padding: 0; }
+    .hero-eyebrow { font-size: 8.5px; text-transform: uppercase; letter-spacing: 0.9px; color: #93c5fd; font-weight: bold; }
+    .hero-title { font-size: 18px; font-weight: bold; margin: 2px 0 2px; color: #ffffff; }
+    .hero-sub { font-size: 9px; color: #cbd5e1; }
+    .hero-total-lbl { font-size: 8px; text-transform: uppercase; letter-spacing: 0.7px; color: #94a3b8; font-weight: bold; text-align: right; }
+    .hero-total { font-size: 20px; font-weight: bold; color: #6ee7b7; text-align: right; margin-top: 2px; }
+    .hero-total-sub { font-size: 8.5px; color: #cbd5e1; text-align: right; margin-top: 2px; }
+
+    table.kpi-grid { width: 100%; border-collapse: separate; border-spacing: 6px 0; margin: 0 -6px 12px; }
+    table.kpi-grid td { width: 25%; background: #f8fafc; border: 1px solid #dbe4f0; border-top: 3px solid #2563eb; border-radius: 6px; padding: 8px 9px; vertical-align: top; }
+    .kpi-lbl { font-size: 7.5px; text-transform: uppercase; color: #64748b; font-weight: bold; letter-spacing: 0.4px; }
+    .kpi-val { font-size: 13px; font-weight: bold; color: #0f172a; margin: 3px 0 2px; }
+    .kpi-sub { font-size: 7.5px; color: #64748b; }
+
+    .sec-title { font-size: 9.5px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.6px; color: #0f172a; border-bottom: 2px solid #2563eb; padding-bottom: 3px; margin: 12px 0 6px; }
+    table.two-col { width: 100%; border-collapse: separate; border-spacing: 10px 0; margin: 0 -10px 6px; }
+    table.two-col > tbody > tr > td { width: 50%; vertical-align: top; }
+
+    table.data { width: 100%; border-collapse: collapse; margin-bottom: 8px; font-size: 8.5px; }
+    table.data thead { display: table-header-group; }
+    table.data th { background: #1e293b; color: #ffffff; text-align: left; padding: 5px 6px; font-size: 7.8px; text-transform: uppercase; letter-spacing: 0.3px; }
+    table.data td { padding: 4.5px 6px; border-bottom: 1px solid #e2e8f0; vertical-align: middle; }
+    table.data tr:nth-child(even) td { background: #f8fafc; }
+    table.data tr { page-break-inside: avoid; }
+
+    table.vendas-list { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 8.2px; }
+    table.vendas-list thead { display: table-header-group; }
+    table.vendas-list th { background: #0f172a; color: #ffffff; text-align: left; padding: 5.5px 5px; font-size: 7.5px; text-transform: uppercase; letter-spacing: 0.3px; }
+    table.vendas-list td { padding: 4px 5px; border-bottom: 1px solid #e2e8f0; word-wrap: break-word; }
+    table.vendas-list tr:nth-child(even) td { background: #f8fafc; }
+    table.vendas-list tr { page-break-inside: avoid; }
+
+    .bar-bg { width: 100%; height: 6px; background: #e2e8f0; border-radius: 3px; overflow: hidden; }
+    .bar-fg { height: 6px; background: #2563eb; border-radius: 3px; }
+    .bar-fg-green { height: 6px; background: #10b981; border-radius: 3px; }
+    .text-right { text-align: right; }
+    .text-center { text-align: center; }
+    .fw-bold { font-weight: bold; }
+    .text-muted { color: #64748b; }
+    .text-green { color: #059669; }
+    .text-red { color: #dc2626; }
+    .badge-info { display: inline-block; background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; padding: 5px 8px; border-radius: 5px; font-size: 8px; margin-bottom: 7px; width: 100%; }
+    .conc-row td { padding: 4.5px 6px; border-bottom: 1px solid #e2e8f0; }
+    .conc-total td { background: #eff6ff !important; font-weight: bold; border-top: 1.5px solid #2563eb; color: #0f172a; }
+    .footer-note { margin-top: 12px; padding-top: 6px; border-top: 1px solid #cbd5e1; text-align: center; font-size: 8px; color: #64748b; }
+</style>
+</head>
+<body>
+    <div class="hero">
+        <table class="hero-tbl">
+            <tr>
+                <td style="width:62%;">
+                    <div class="hero-eyebrow">Relatório de Vendas por Período' . $compBadge . '</div>
+                    <div class="hero-title">' . $empNome . '</div>
+                    <div class="hero-sub">Período: ' . htmlspecialchars($per['start_br']) . ' a ' . htmlspecialchars($per['end_br']) . ' (' . (int)$per['dias'] . ' dia' . ($per['dias'] > 1 ? 's' : '') . ')' . $empCnpj . '</div>
+                    <div class="hero-sub">Emitido em ' . date('d/m/Y H:i') . '</div>
+                </td>
+                <td style="width:38%;">
+                    <div class="hero-total-lbl">Faturamento Líquido</div>
+                    <div class="hero-total">R$ ' . number_format($res['faturamento_liquido'], 2, ',', '.') . '</div>
+                    <div class="hero-total-sub">Bruto: R$ ' . number_format($res['faturamento_bruto'], 2, ',', '.') . '</div>
+                </td>
+            </tr>
+        </table>
+    </div>
+
+    <table class="kpi-grid">
+        <tr>
+            <td>
+                <div class="kpi-lbl">Vendas Concluídas</div>
+                <div class="kpi-val">' . number_format($res['total_vendas'], 0, ',', '.') . '</div>
+                <div class="kpi-sub">' . number_format($res['total_itens'], 0, ',', '.') . ' itens (' . number_format($res['itens_por_venda'], 1, ',', '.') . '/venda)</div>
+            </td>
+            <td style="border-top-color:#10b981;">
+                <div class="kpi-lbl">Ticket Médio</div>
+                <div class="kpi-val">R$ ' . number_format($res['ticket_medio'], 2, ',', '.') . '</div>
+                <div class="kpi-sub">Média/dia ativo: R$ ' . number_format($res['media_diaria'], 2, ',', '.') . ' (' . (int)$res['dias_ativos'] . 'd)</div>
+            </td>
+            <td style="border-top-color:#7c3aed;">
+                <div class="kpi-lbl">Lucro Bruto Est.</div>
+                <div class="kpi-val">R$ ' . number_format($res['lucro_estimado'], 2, ',', '.') . '</div>
+                <div class="kpi-sub">Margem estimada: ' . number_format($res['margem_estimada'], 1, ',', '.') . '%</div>
+            </td>
+            <td style="border-top-color:#f59e0b;">
+                <div class="kpi-lbl">Estornos &amp; Descontos</div>
+                <div class="kpi-val">R$ ' . number_format($res['estornos_e_descontos'], 2, ',', '.') . '</div>
+                <div class="kpi-sub">' . $subEstornos . '</div>
+            </td>
+        </tr>
+    </table>
+
+    <table class="two-col">
+        <tr>
+            <td>
+                <div class="sec-title">Formas de Pagamento</div>
+                <table class="data">
+                    <thead>
+                        <tr>
+                            <th>Forma</th>
+                            <th class="text-center" style="width:16%;">Vendas</th>
+                            <th class="text-right" style="width:28%;">Total</th>
+                            <th class="text-right" style="width:14%;">%</th>
+                        </tr>
+                    </thead>
+                    <tbody>';
+
+    if (empty($pags)) {
+        $pdfHtml .= '<tr><td colspan="4" class="text-center text-muted">Sem pagamentos no período.</td></tr>';
+    } else {
+        foreach ($pags as $pg) {
+            $pdfHtml .= '<tr>
+                <td>
+                    <div class="fw-bold">' . htmlspecialchars($pg['forma']) . '</div>
+                    <div class="bar-bg" style="margin-top:2px;"><div class="bar-fg" style="width:' . $pg['pct_barra'] . '%;"></div></div>
+                </td>
+                <td class="text-center">' . number_format($pg['qtd_vendas'], 0, ',', '.') . '</td>
+                <td class="text-right fw-bold">R$ ' . number_format($pg['total_valor'], 2, ',', '.') . '</td>
+                <td class="text-right text-muted">' . number_format($pg['pct'], 1, ',', '.') . '%</td>
+            </tr>';
         }
+    }
 
-        if (empty($vendas)) {
-            $html .= '<tr><td colspan="7" class="text-center">Nenhuma venda encontrada para o período</td></tr>';
+    $pdfHtml .= '</tbody>
+                </table>
+            </td>
+            <td>
+                <div class="sec-title">Desempenho por Vendedor</div>
+                <table class="data">
+                    <thead>
+                        <tr>
+                            <th>Vendedor</th>
+                            <th class="text-center" style="width:16%;">Vendas</th>
+                            <th class="text-right" style="width:28%;">Faturamento</th>
+                            <th class="text-right" style="width:14%;">%</th>
+                        </tr>
+                    </thead>
+                    <tbody>';
+
+    if (empty($vends)) {
+        $pdfHtml .= '<tr><td colspan="4" class="text-center text-muted">Sem vendas no período.</td></tr>';
+    } else {
+        foreach ($vends as $vd) {
+            $pdfHtml .= '<tr>
+                <td class="fw-bold">' . htmlspecialchars($vd['vendedor']) . '</td>
+                <td class="text-center">' . number_format($vd['qtd_vendas'], 0, ',', '.') . '</td>
+                <td class="text-right fw-bold">R$ ' . number_format($vd['total_liquido'], 2, ',', '.') . '</td>
+                <td class="text-right text-muted">' . number_format($vd['pct'], 1, ',', '.') . '%</td>
+            </tr>';
         }
+    }
 
-        $html .= '</tbody>
-                    </table>';
+    $pdfHtml .= '</tbody>
+                </table>
+            </td>
+        </tr>
+    </table>
 
-    $html .= '<div class="footer">
-        <p>Relatório gerado automaticamente pelo sistema AtendAI</p>
-        <p>Data de Emissão: ' . date('d/m/Y H:i:s') . '</p>
+    <table class="two-col">
+        <tr>
+            <td>
+                <div class="sec-title">Top 5 Produtos do Período</div>
+                <table class="data">
+                    <thead>
+                        <tr>
+                            <th style="width:10%;">#</th>
+                            <th>Produto</th>
+                            <th class="text-center" style="width:15%;">Qtd</th>
+                            <th class="text-right" style="width:26%;">Receita</th>
+                        </tr>
+                    </thead>
+                    <tbody>';
+
+    if (empty($top5)) {
+        $pdfHtml .= '<tr><td colspan="4" class="text-center text-muted">Sem itens vendidos no período.</td></tr>';
+    } else {
+        foreach ($top5 as $idx => $tp) {
+            $pdfHtml .= '<tr>
+                <td class="fw-bold">' . ($idx + 1) . 'º</td>
+                <td>' . htmlspecialchars($tp['nome']) . '</td>
+                <td class="text-center fw-bold">' . number_format($tp['qtd_vendida'], 0, ',', '.') . '</td>
+                <td class="text-right">R$ ' . number_format($tp['receita'], 2, ',', '.') . '</td>
+            </tr>';
+        }
+    }
+
+    $pdfHtml .= '</tbody>
+                </table>
+            </td>
+            <td>
+                <div class="sec-title">Conciliação Financeira</div>
+                <table class="data">
+                    <tbody>
+                        <tr class="conc-row">
+                            <td>Faturamento Bruto (Vendas Concluídas)</td>
+                            <td class="text-right fw-bold">R$ ' . number_format($res['faturamento_bruto'], 2, ',', '.') . '</td>
+                        </tr>
+                        <tr class="conc-row">
+                            <td>(-) Descontos Concedidos</td>
+                            <td class="text-right text-red">R$ ' . number_format($res['total_descontos'], 2, ',', '.') . '</td>
+                        </tr>
+                        <tr class="conc-row conc-total">
+                            <td>(=) Faturamento Líquido</td>
+                            <td class="text-right text-green">R$ ' . number_format($res['faturamento_liquido'], 2, ',', '.') . '</td>
+                        </tr>
+                        <tr class="conc-row">
+                            <td>(-) Custo Estimado dos Itens</td>
+                            <td class="text-right text-muted">R$ ' . number_format($res['custo_estimado'], 2, ',', '.') . '</td>
+                        </tr>
+                        <tr class="conc-row">
+                            <td>(=) Lucro Bruto Estimado (' . number_format($res['margem_estimada'], 1, ',', '.') . '%)</td>
+                            <td class="text-right fw-bold text-green">R$ ' . number_format($res['lucro_estimado'], 2, ',', '.') . '</td>
+                        </tr>
+                        <tr class="conc-row">
+                            <td>Estornos no Período (' . number_format($res['total_estornos'], 0, ',', '.') . ' venda' . ($res['total_estornos'] === 1 ? '' : 's') . ')</td>
+                            <td class="text-right text-red">R$ ' . number_format($res['valor_estornos'], 2, ',', '.') . '</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </td>
+        </tr>
+    </table>
+
+    <div class="sec-title">Detalhamento das Vendas Concluídas (' . number_format(count($vendas), 0, ',', '.') . ' de ' . number_format($res['total_vendas'], 0, ',', '.') . ')</div>';
+
+    if ($dados['lista_truncada']) {
+        $pdfHtml .= '<div class="badge-info"><strong>Nota de desempenho:</strong> O período possui <strong>' . number_format($res['total_vendas'], 0, ',', '.') . ' vendas</strong>. Todos os indicadores, totais, formas de pagamento, vendedores e Top 5 acima consideram <strong>100% do período</strong>; a tabela abaixo exibe as <strong>' . number_format($dados['limite_lista'], 0, ',', '.') . ' vendas mais recentes</strong> para manter a geração do PDF rápida.</div>';
+    }
+
+    $pdfHtml .= '<table class="vendas-list">
+        <thead>
+            <tr>
+                <th class="text-center" style="width:9%;">ID</th>
+                <th class="text-center" style="width:16%;">Data / Hora</th>
+                <th style="width:18%;">Vendedor</th>
+                <th style="width:23%;">Pagamento</th>
+                <th class="text-right" style="width:12%;">Bruto</th>
+                <th class="text-center" style="width:9%;">Desc.</th>
+                <th class="text-right" style="width:13%;">Líquido</th>
+            </tr>
+        </thead>
+        <tbody>';
+
+    if (empty($vendas)) {
+        $pdfHtml .= '<tr><td colspan="7" class="text-center text-muted" style="padding:12px;">Nenhuma venda concluída encontrada para o período informado.</td></tr>';
+    } else {
+        $rowsBuf = [];
+        foreach ($vendas as $v) {
+            $descNum = (float)($v['desconto'] ?? 0);
+            $descTxt = $descNum > 0 ? (number_format($descNum, 1, ',', '.') . '%') : '—';
+            $rowsBuf[] = '<tr>'
+                . '<td class="text-center fw-bold">#' . (int)$v['id'] . '</td>'
+                . '<td class="text-center">' . date('d/m/Y H:i', strtotime((string)$v['data_venda'])) . '</td>'
+                . '<td>' . htmlspecialchars((string)$v['usuariovendedor']) . '</td>'
+                . '<td>' . htmlspecialchars((string)$v['tipos_pagamento']) . '</td>'
+                . '<td class="text-right">R$ ' . number_format((float)$v['total'], 2, ',', '.') . '</td>'
+                . '<td class="text-center text-muted">' . $descTxt . '</td>'
+                . '<td class="text-right fw-bold">R$ ' . number_format((float)$v['total_liquido'], 2, ',', '.') . '</td>'
+                . '</tr>';
+        }
+        $pdfHtml .= implode('', $rowsBuf);
+    }
+
+    $pdfHtml .= '</tbody>
+    </table>
+
+    <div class="footer-note">
+        AtendeAí &bull; Relatório de Vendas (' . htmlspecialchars($per['start_br']) . ' a ' . htmlspecialchars($per['end_br']) . ') &bull; Emitido em ' . date('d/m/Y H:i:s') . '
     </div>
 </body>
 </html>';
 
-
-    $dompdf->loadHtml($html);
+    $dompdf->loadHtml($pdfHtml);
     $dompdf->setPaper('A4', 'portrait');
     $dompdf->render();
 
-    // Headers para melhor performance
-    header('Cache-Control: public, max-age=3600');
-    header('Content-Type: application/pdf');
-    header('Content-Disposition: inline; filename="relatorio_vendas_' . date('Y-m-d') . '.pdf"');
+    // Numeração automática de páginas no rodapé
+    $canvas = $dompdf->getCanvas();
+    $font   = $dompdf->getFontMetrics()->getFont('Helvetica', 'normal');
+    $canvas->page_text(505, 822, 'Página {PAGE_NUM} de {PAGE_COUNT}', $font, 8, [0.39, 0.45, 0.55]);
 
-
-    $dompdf->stream("relatorio_vendas_" . date('Y-m-d') . ".pdf", ["Attachment" => false]);
+    $fileName = 'relatorio_vendas_' . $per['start_ymd'] . '_a_' . $per['end_ymd'] . '.pdf';
+    header('Cache-Control: private, no-store, max-age=0');
+    $dompdf->stream($fileName, ['Attachment' => false]);
     exit;
 }
 else if($tipo=='fluxo-caixa')
